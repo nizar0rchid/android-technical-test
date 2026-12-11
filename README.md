@@ -98,40 +98,48 @@ If more time is needed, please ask.
 
 ## Implementation
 
-An offline-first Android app built with Kotlin and Jetpack Compose, using the existing Spark design system.
+An Android album catalog app built with Kotlin and Jetpack Compose, using the existing Spark design system. The target is offline-first; delivery is tracked in four milestones.
 
-### Features
+### Delivery status
 
-- Cache-first **Catalog** backed by Room; the list is available after a restart and without a network connection.
-- Background **Refresh** on launch plus pull-to-refresh, with explicit loading, empty, error, and **Stale** states.
-- Persisted **Favorites** from both list and detail; favorites survive refresh and snapshot pruning.
-- Detail screen backed by the local cache, reached through Navigation Compose by **Album ID**.
-- Single Activity, Hilt DI, six modules, explicit UI state, and JVM test coverage.
-- R8 and resource shrinking for release builds.
+| Milestone | Scope | Status |
+| --- | --- | --- |
+| M1 | Six modules, domain contract, Hilt, single-activity navigation, list states, bug fixes, JVM tests | Complete (`00eadcb`) |
+| M2 | Room catalog cache, offline-first refresh, stale state, pull-to-refresh | Next |
+| M3 | Cache-backed detail, favorites in the list and detail | Planned |
+| M4 | Analytics, accessibility polish, R8/release hardening, final docs | Planned |
+
+**Working now:** network-backed list with Loading/Content/Empty/Error and retry, one launcher, Hilt DI, navigation to a placeholder detail route, and a JVM test suite.
+
+**Not yet:** offline cache, pull-to-refresh, real detail, favorite controls, analytics, and release shrinking.
 
 The **Catalog Source** is `https://leboncoin.github.io/android-technical-test/technical-test.json`.
 
 ### Requirements
 
-- Android Studio (latest stable) with JDK 17 or newer. If `JAVA_HOME` points to an older JDK, use Android Studio's bundled JBR for command-line builds.
-- Android SDK 36; the project uses `minSdk = 24` and `targetSdk = 35`.
+- Android Studio (latest stable) and Android SDK 36; the project uses `minSdk = 24` and `targetSdk = 35`.
+- JDK 17-21. This repository was verified with JDK 21. Gradle 8.11.1 cannot parse the JDK 25 bundled with current Android Studio, so point `JAVA_HOME` at a JDK 21 installation for command-line builds.
 
 ### Build and test
 
 PowerShell:
 
 ```powershell
-.\gradlew assembleDebug
-.\gradlew testDebugUnitTest
-.\gradlew assembleRelease
+$env:JAVA_HOME='C:\path\to\jdk-21'
+$env:Path="$env:JAVA_HOME\bin;$env:Path"
+.\gradlew.bat :app:assembleDebug
+.\gradlew.bat :app:testDebugUnitTest :feature:albums:testDebugUnitTest :data:testDebugUnitTest :domain:test
+.\gradlew.bat :app:assembleRelease
 ```
 
 macOS/Linux:
 
 ```bash
-./gradlew assembleDebug
-./gradlew testDebugUnitTest
-./gradlew assembleRelease
+export JAVA_HOME=/path/to/jdk-21
+export PATH="$JAVA_HOME/bin:$PATH"
+./gradlew :app:assembleDebug
+./gradlew :app:testDebugUnitTest :feature:albums:testDebugUnitTest :data:testDebugUnitTest :domain:test
+./gradlew :app:assembleRelease
 ```
 
 ### Architecture

@@ -6,6 +6,8 @@ This Android app displays a remotely published **Catalog** of **Albums**, lets p
 
 The implementation is deliberately small but shaped like a production app: explicit module boundaries, inversion of dependencies, a single UI state per screen, a testable data layer, and documented trade-offs.
 
+> **Delivery status (M1, `00eadcb`).** The module graph, domain contract, Hilt graph, single-activity navigation, list UI states, and JVM tests are implemented. The current data adapter is network-only and in-memory, so process death loses the list. Room, offline refresh, **Stale**, pull-to-refresh, detail, favorites UI, analytics, and R8 are scheduled for M2-M4. The sections below describe the target architecture; the milestone table records the current deviations.
+
 ## Module structure
 
 ```
@@ -19,11 +21,11 @@ The implementation is deliberately small but shaped like a production app: expli
 | Module | Responsibility | Key contents |
 | --- | --- | --- |
 | `:domain` | Pure business vocabulary and contracts | `Album`, `AlbumRepository` port, use cases, refresh result |
-| `:data` | Adapters to the outside world | Retrofit `AlbumApiService`, DTOs, mappers, Room entities/DAO/database, repository implementation, Hilt data bindings |
-| `:core` | Shared UI and cross-cutting contracts | Spark theme/components, common composables, analytics contract |
+| `:data` | Adapters to the outside world | Retrofit `AlbumApiService`, DTOs, mappers, network repository (M1); Room entities/DAO/database (M2); Hilt data bindings |
+| `:core` | Shared UI and cross-cutting contracts | Spark theme/components (planned), common composables (planned), analytics contract (M4) |
 | `:feature:albums` | List presentation | List screen, `AlbumsViewModel`, list UI state, list item composable |
-| `:feature:detail` | Detail presentation | Detail screen, `DetailViewModel`, detail UI state |
-| `:app` | Composition root | `Application`, single `MainActivity`, `NavHost`, Hilt aggregation, analytics implementation, Coil image loader |
+| `:feature:detail` | Detail presentation | Detail screen, `DetailViewModel`, detail UI state (M3; currently a placeholder route in `:app`) |
+| `:app` | Composition root | `Application`, single `MainActivity`, `NavHost`, Hilt aggregation, analytics implementation (M4), Coil image loader |
 
 ### Dependency rule
 
@@ -35,11 +37,22 @@ The implementation is deliberately small but shaped like a production app: expli
 
 This is enforced by Gradle dependencies, not by convention alone. See [ADR 0002](adr/0002-six-module-clean-architecture.md).
 
+### Delivery milestones
+
+| Milestone | Scope | Status |
+| --- | --- | --- |
+| M1 | Six modules, domain contract, Hilt, single-activity navigation, list states, bug fixes, JVM tests | Complete (`00eadcb`) |
+| M2 | Room catalog cache, offline-first refresh, stale state, pull-to-refresh | Next |
+| M3 | Cache-backed detail, favorites in the list and detail | Planned |
+| M4 | Analytics, accessibility polish, R8/release hardening, final docs | Planned |
+
+Current M1 deviation: `NetworkAlbumRepository` stores the snapshot in a `MutableStateFlow`; `AlbumsUiState` has no refreshing or stale fields; detail is a placeholder route in `:app`; and `setFavorite` is in-memory only. These are milestone boundaries, not the final design.
+
 ## Patterns
 
 ### Clean architecture with ports and adapters
 
-`AlbumRepository` is defined in `:domain` and implemented by `AlbumRepositoryImpl` in `:data`. Features observe and call the port; they never see the JSON DTO, the Room entity, or the Retrofit service. The domain model is the only type crossing the boundary.
+`AlbumRepository` is defined in `:domain` and implemented by the data adapter in `:data` (network-backed at M1, Room-backed from M2). Features observe and call the port; they never see the JSON DTO, the Room entity, or the Retrofit service. The domain model is the only type crossing the boundary.
 
 ### MVVM with unidirectional data flow
 
@@ -260,6 +273,7 @@ The two seams are intentional. The fake repository proves screen behavior withou
 ## Documentation map
 
 - [Specification](issues/album-catalog/spec.md): problem, user stories, decisions, testing seams, out-of-scope.
+- [Implementation tickets](issues/album-catalog/issues/): task graph and current milestone status.
 - [Bug and trap ledger](BUGS.md): starting-state defects, root causes, corrections.
 - [Roadmap](ROADMAP.md): deferred work with triggers.
 - [Glossary](../GLOSSARY.md): product vocabulary.

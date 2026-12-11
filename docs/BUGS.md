@@ -1,6 +1,6 @@
 # Bug and trap ledger
 
-This ledger records the defects and architectural traps found in the starting code, not just the visible crashes. The first two were fixed in commit `0cc3e4e`; the remaining corrections are specified by [the specification](issues/album-catalog/spec.md) and [the architecture](ARCHITECTURE.md) and should be marked fixed as each one lands.
+This ledger records the defects and architectural traps found in the starting code, not just the visible crashes. The first two were fixed in commit `0cc3e4e`; M1 (merge `00eadcb`) fixed or partially fixed the next group. The remaining corrections are specified by [the specification](issues/album-catalog/spec.md) and [the architecture](ARCHITECTURE.md).
 
 Each entry states the symptom, the root cause, the correction, and the check that prevents the bug from returning.
 
@@ -8,20 +8,22 @@ Each entry states the symptom, the root cause, the correction, and the check tha
 | --- | --- | --- | --- |
 | B-01 | Network endpoint | Critical | Fixed in `0cc3e4e` |
 | B-02 | Build configuration | High | Fixed in `0cc3e4e` |
-| B-03 | Error handling and states | Critical | Correction specified |
-| B-04 | ViewModel lifecycle and streams | High | Correction specified |
-| B-05 | Navigation and manifest | Medium | Correction specified |
-| B-06 | Detail handoff | Medium | Correction specified |
-| B-07 | Unit test compilation | High | Correction specified |
-| B-08 | HTTP logging | Medium | Correction specified |
-| B-09 | Analytics lifecycle | High | Correction specified |
-| B-10 | Compose modifier reuse | Medium | Correction specified |
-| B-11 | Domain labeling | Low | Correction specified |
-| B-12 | Release consumer rules | Medium | Correction specified |
-| B-13 | Dependency wiring | High | Correction specified |
-| B-14 | Image request headers | Low | Correction specified |
-| B-15 | Missing product requirements | Critical | Correction specified |
-| B-16 | Test coverage | High | Correction specified |
+| B-03 | Error handling and states | Critical | Partially fixed (M1); stale/pull in M2 |
+| B-04 | ViewModel lifecycle and streams | High | Fixed in M1 |
+| B-05 | Navigation and manifest | Medium | Partially fixed (M1); real detail in M3 |
+| B-06 | Detail handoff | Medium | Partially fixed (M1); real detail in M3 |
+| B-07 | Unit test compilation | High | Fixed in M1 |
+| B-08 | HTTP logging | Medium | Fixed in M1 |
+| B-09 | Analytics lifecycle | High | Partially fixed (M1); new analytics in M4 |
+| B-10 | Compose modifier reuse | Medium | Fixed in M1 |
+| B-11 | Domain labeling | Low | Fixed in M1 |
+| B-12 | Release consumer rules | Medium | Pending (M4) |
+| B-13 | Dependency wiring | High | Fixed in M1 |
+| B-14 | Image request headers | Low | Fixed in M1 |
+| B-15 | Missing product requirements | Critical | Partially fixed (M1); M2-M3 |
+| B-16 | Test coverage | High | Partially fixed (M1); M2 |
+
+M1 resolution summary (`00eadcb`): fixed B-04, B-07, B-08, B-10, B-11, B-13, and B-14; partially fixed B-03, B-05, B-06, B-09, B-15, and B-16; B-12 is still pending. The per-entry Verification sections describe the final acceptance check, so partial entries still have pending checks.
 
 ## B-01 — The app called an obsolete catalog endpoint
 
