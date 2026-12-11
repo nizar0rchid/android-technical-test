@@ -93,3 +93,65 @@ If more time is needed, please ask.
 * The application crashes systematically
 * Configuration changes management
 * No justification for choices made
+
+---
+
+## Implementation
+
+An offline-first Android app built with Kotlin and Jetpack Compose, using the existing Spark design system.
+
+### Features
+
+- Cache-first **Catalog** backed by Room; the list is available after a restart and without a network connection.
+- Background **Refresh** on launch plus pull-to-refresh, with explicit loading, empty, error, and **Stale** states.
+- Persisted **Favorites** from both list and detail; favorites survive refresh and snapshot pruning.
+- Detail screen backed by the local cache, reached through Navigation Compose by **Album ID**.
+- Single Activity, Hilt DI, six modules, explicit UI state, and JVM test coverage.
+- R8 and resource shrinking for release builds.
+
+The **Catalog Source** is `https://leboncoin.github.io/android-technical-test/technical-test.json`.
+
+### Requirements
+
+- Android Studio (latest stable) with JDK 17 or newer. If `JAVA_HOME` points to an older JDK, use Android Studio's bundled JBR for command-line builds.
+- Android SDK 36; the project uses `minSdk = 24` and `targetSdk = 35`.
+
+### Build and test
+
+PowerShell:
+
+```powershell
+.\gradlew assembleDebug
+.\gradlew testDebugUnitTest
+.\gradlew assembleRelease
+```
+
+macOS/Linux:
+
+```bash
+./gradlew assembleDebug
+./gradlew testDebugUnitTest
+./gradlew assembleRelease
+```
+
+### Architecture
+
+```text
+:app
+├── :feature:albums ──┐
+├── :feature:detail ──┼── :core
+│                     └── :domain
+└── :data ───────────────── :domain
+```
+
+The domain module is pure Kotlin; data implements its repository port; features never see DTOs, Room entities, or Retrofit services; app is the composition root.
+
+### Documentation
+
+- [Architecture and decision log](docs/ARCHITECTURE.md)
+- [Bug and trap ledger](docs/BUGS.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Glossary](GLOSSARY.md)
+- [Specification](docs/issues/album-catalog/spec.md)
+- [ADR 0001: offline-first Room cache](docs/adr/0001-offline-first-room-cache.md)
+- [ADR 0002: six-module architecture](docs/adr/0002-six-module-clean-architecture.md)
