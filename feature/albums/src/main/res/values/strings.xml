@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="albums_empty_message">No albums are available right now.</string>
+    <string name="albums_error_title">Could not load albums</string>
+    <string name="albums_error_message">Check your connection and try again.</string>
+    <string name="action_retry">Retry</string>
+    <string name="album_grouping_chip">Album #%1$d</string>
+    <string name="album_identifier_chip">Album ID #%1$d</string>
+    <string name="album_thumbnail_description">Thumbnail of %1$s</string>
+</resources>

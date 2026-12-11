@@ -1,0 +1,132 @@
+package fr.leboncoin.feature.albums
+
+import app.cash.turbine.test
+import fr.leboncoin.domain.model.RefreshResult
+import fr.leboncoin.domain.usecase.ObserveAlbums
+import fr.leboncoin.domain.usecase.RefreshAlbums
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class AlbumsViewModelTest {
+
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
+    @Test
+    fun `starts in loading before the first load completes`() = runTest {
+        val viewModel = viewModel(FakeAlbumRepository())
+
+        assertEquals(AlbumsUiState.Loading, viewModel.uiState.value)
+    }
+
+    @Test
+    fun `shows content after a successful refresh`() = runTest {
+        val albums = listOf(album(1), album(2))
+        val viewModel = viewModel(FakeAlbumRepository(albums))
+
+        viewModel.uiState.test {
+            assertEquals(AlbumsUiState.Loading, awaitItem())
+            assertEquals(AlbumsUiState.Content(albums), awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `shows empty when the catalog is legitimately empty`() = runTest {
+        val viewModel = viewModel(FakeAlbumRepository())
+
+        viewModel.uiState.test {
+            assertEquals(AlbumsUiState.Loading, awaitItem())
+            assertEquals(AlbumsUiState.Empty, awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `shows error when the first refresh fails`() = runTest {
+        val repository = FakeAlbumRepository().apply {
+            refreshResult = RefreshResult.Failure
+        }
+
+        val viewModel = viewModel(repository)
+
+        viewModel.uiState.test {
+            assertEquals(AlbumsUiState.Loading, awaitItem())
+            assertEquals(AlbumsUiState.Error, awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `keeps content visible when a refresh with content fails`() = runTest {
+        val albums = listOf(album(1))
+        val repository = FakeAlbumRepository(albums).apply {
+            refreshResult = RefreshResult.Failure
+        }
+
+        val viewModel = viewModel(repository)
+
+        viewModel.uiState.test {
+            assertEquals(AlbumsUiState.Loading, awaitItem())
+            assertEquals(AlbumsUiState.Content(albums), awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `retry recovers from error`() = runTest {
+        val loaded = listOf(album(1))
+        val repository = FakeAlbumRepository().apply {
+            refreshResult = RefreshResult.Failure
+        }
+        val viewModel = viewModel(repository)
+        val gate = CompletableDeferred<Unit>()
+
+        viewModel.uiState.test {
+            assertEquals(AlbumsUiState.Loading, awaitItem())
+            assertEquals(AlbumsUiState.Error, awaitItem())
+
+            repository.refreshGate = gate
+            repository.refreshResult = RefreshResult.Success
+            repository.albumsAfterSuccessfulRefresh = loaded
+            viewModel.refresh()
+
+            assertEquals(AlbumsUiState.Loading, awaitItem())
+            gate.complete(Unit)
+            assertEquals(AlbumsUiState.Content(loaded), awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `refresh runs once across re-subscription`() = runTest {
+        val repository = FakeAlbumRepository(listOf(album(1)))
+        val viewModel = viewModel(repository)
+
+        viewModel.uiState.test {
+            awaitItem()
+            cancelAndIgnoreRemainingEvents()
+        }
+        advanceUntilIdle()
+        assertEquals(1, repository.refreshCount)
+
+        viewModel.uiState.test {
+            awaitItem()
+            cancelAndIgnoreRemainingEvents()
+        }
+        advanceUntilIdle()
+        assertEquals(1, repository.refreshCount)
+    }
+
+    private fun viewModel(repository: FakeAlbumRepository): AlbumsViewModel =
+        AlbumsViewModel(
+            observeAlbums = ObserveAlbums(repository),
+            refreshAlbums = RefreshAlbums(repository),
+        )
+}
