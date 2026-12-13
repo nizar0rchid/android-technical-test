@@ -6,7 +6,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import fr.leboncoin.core.analytics.AnalyticsEvent
 import fr.leboncoin.core.analytics.AnalyticsScreen
 import fr.leboncoin.core.analytics.AnalyticsTracker
-import fr.leboncoin.core.analytics.NoOpAnalyticsTracker
 import fr.leboncoin.domain.model.Album
 import fr.leboncoin.domain.model.RefreshResult
 import fr.leboncoin.domain.usecase.ObserveAlbums
@@ -28,7 +27,7 @@ class AlbumsViewModel @Inject constructor(
     observeAlbums: ObserveAlbums,
     private val refreshAlbums: RefreshAlbums,
     private val setFavoriteUseCase: SetFavorite,
-    private val analyticsTracker: AnalyticsTracker = NoOpAnalyticsTracker,
+    private val analyticsTracker: AnalyticsTracker,
 ) : ViewModel() {
 
     private val refreshState = MutableStateFlow(RefreshState())

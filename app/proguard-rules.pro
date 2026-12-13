@@ -16,23 +16,12 @@
 #     built through Coil's own builder/singleton code paths, not reflection
 #     from app code.
 #
-# This file therefore adds only the keeps for mechanisms app/library code in
-# this project controls directly:
-#
-# --- kotlinx.serialization (defense in depth alongside :data consumer rules)
+# This file therefore adds no blanket keeps of its own: the reflection-bound
+# types owned by this project (serialization DTOs, Room entities, the Retrofit
+# service and its generic signatures) are kept by :data's consumer-rules.pro,
+# which R8 applies to every consumer build. The rules below only silence
+# library notes. Spark/Coil entry points are reached from call sites, so R8
+# keeps the reachable components without any -keep (verified in the mapping
+# output; see docs/BUGS.md B-12).
 -dontnote kotlinx.serialization.**
-
-# --- Retrofit -------------------------------------------------------------------
-# Generic signatures are needed to resolve suspend return types such as
-# List<AlbumDto> when Retrofit creates the service implementation.
--keepattributes Signature, InnerClasses, EnclosingMethod
-
-# --- Spark icons ------------------------------------------------------------------
-# Icon accessors are the design system's entry points used by :core and the
-# feature screens; keep the holder so icon references survive shrinking.
--keep class com.adevinta.spark.icons.SparkIcons { *; }
-
-# --- Coil ---------------------------------------------------------------------------
-# Coil's singleton image loader is the Compose components' default loader.
--keep class coil3.SingletonImageLoader { *; }
 -dontnote coil3.**

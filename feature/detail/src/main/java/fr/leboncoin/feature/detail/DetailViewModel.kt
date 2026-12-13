@@ -7,7 +7,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import fr.leboncoin.core.analytics.AnalyticsEvent
 import fr.leboncoin.core.analytics.AnalyticsScreen
 import fr.leboncoin.core.analytics.AnalyticsTracker
-import fr.leboncoin.core.analytics.NoOpAnalyticsTracker
 import fr.leboncoin.domain.usecase.GetAlbum
 import fr.leboncoin.domain.usecase.SetFavorite
 import kotlinx.coroutines.CancellationException
@@ -25,7 +24,7 @@ class DetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     getAlbum: GetAlbum,
     private val setFavoriteUseCase: SetFavorite,
-    private val analyticsTracker: AnalyticsTracker = NoOpAnalyticsTracker,
+    private val analyticsTracker: AnalyticsTracker,
 ) : ViewModel() {
 
     private val albumId = savedStateHandle.get<Int>(ALBUM_ID_ARGUMENT)
@@ -34,12 +33,16 @@ class DetailViewModel @Inject constructor(
     private val album = albumId?.let { id -> getAlbum(id) } ?: flowOf(null)
 
     init {
-        analyticsTracker.track(
-            AnalyticsEvent.ScreenView(
-                screen = AnalyticsScreen.ALBUM_DETAIL,
-                albumId = albumId,
-            ),
-        )
+        // Only a well-formed detail destination counts as a detail screen view;
+        // a missing album id (NotFound without a target) is not tracked.
+        albumId?.let { id ->
+            analyticsTracker.track(
+                AnalyticsEvent.ScreenView(
+                    screen = AnalyticsScreen.ALBUM_DETAIL,
+                    albumId = id,
+                ),
+            )
+        }
     }
 
     val uiState: StateFlow<DetailUiState> =

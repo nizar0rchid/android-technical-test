@@ -1,6 +1,7 @@
 package fr.leboncoin.androidrecruitmenttestapp
 
 import androidx.lifecycle.SavedStateHandle
+import fr.leboncoin.core.analytics.NoOpAnalyticsTracker
 import fr.leboncoin.domain.model.Album
 import fr.leboncoin.domain.usecase.GetAlbum
 import fr.leboncoin.domain.usecase.ObserveAlbums
@@ -32,6 +33,7 @@ class FavoriteConsistencyTest {
             observeAlbums = ObserveAlbums(repository),
             refreshAlbums = RefreshAlbums(repository),
             setFavoriteUseCase = SetFavorite(repository),
+            analyticsTracker = NoOpAnalyticsTracker,
         )
         val detailViewModel = DetailViewModel(
             savedStateHandle = SavedStateHandle(
@@ -39,6 +41,7 @@ class FavoriteConsistencyTest {
             ),
             getAlbum = GetAlbum(repository),
             setFavoriteUseCase = SetFavorite(repository),
+            analyticsTracker = NoOpAnalyticsTracker,
         )
 
         backgroundScope.launch { albumsViewModel.uiState.collect { } }

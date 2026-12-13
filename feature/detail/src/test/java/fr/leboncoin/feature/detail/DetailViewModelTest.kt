@@ -180,6 +180,14 @@ class DetailViewModelTest {
     }
 
     @Test
+    fun `does not track a detail screen view when the album id is missing`() = runTest {
+        val tracker = FakeAnalyticsTracker()
+        viewModel(FakeAlbumRepository(listOf(album(7))), albumId = null, tracker)
+
+        assertEquals(emptyList<AnalyticsEvent>(), tracker.events)
+    }
+
+    @Test
     fun `tracks a successful favorite toggle`() = runTest {
         val album = album(7)
         val tracker = FakeAnalyticsTracker()

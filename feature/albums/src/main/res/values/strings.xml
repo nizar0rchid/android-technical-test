@@ -9,4 +9,5 @@
     <string name="album_grouping_chip">Album #%1$d</string>
     <string name="album_identifier_chip">Album ID #%1$d</string>
     <string name="album_thumbnail_description">Thumbnail of %1$s</string>
+    <string name="album_image_unavailable">Image unavailable</string>
 </resources>

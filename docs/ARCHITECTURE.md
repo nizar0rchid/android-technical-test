@@ -45,6 +45,7 @@ feature/detail/src/main/java/fr/leboncoin/feature/detail/
   DetailUiState, DetailViewModel, ui/
 
 core/src/main/java/fr/leboncoin/core/
+  analytics/     AnalyticsTracker port, AnalyticsEvent, NoOpAnalyticsTracker
   ui/            FavoriteToggleButton, FavoriteErrorEffect
 domain/src/main/kotlin/fr/leboncoin/domain/
   model/, repository/, usecase/

@@ -17,13 +17,13 @@ Each entry states the symptom, the root cause, the correction, and the check tha
 | B-09 | Analytics lifecycle | High | Fixed |
 | B-10 | Compose modifier reuse | Medium | Fixed |
 | B-11 | Domain labeling | Low | Fixed |
-| B-12 | Release consumer rules | Medium | Fixed |
+| B-12 | Release consumer rules | Medium | Fixed; manual shrunk-artifact smoke pending |
 | B-13 | Dependency wiring | High | Fixed |
 | B-14 | Image request headers | Low | Fixed |
 | B-15 | Missing product requirements | Critical | Fixed |
 | B-16 | Test coverage | High | Fixed |
 
-Resolution summary: all 16 entries (B-01–B-16) are fixed. The per-entry Verification sections describe the acceptance check for each.
+Resolution summary: all 16 entries (B-01–B-16) are fixed in code; B-12 additionally awaits manual smoke validation of the shrunk release artifact. The per-entry Verification sections describe the acceptance check for each.
 
 ## B-01 — The app called an obsolete catalog endpoint
 
