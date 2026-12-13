@@ -4,9 +4,7 @@
 
 This Android app displays a remotely published **Catalog** of **Albums**. Users can mark **Favorites** from the list and the detail screen and open a cache-backed detail screen for any album. The app is **offline-first**: the **Catalog Cache** is the source of truth for the UI, **Refresh** happens in the background, and a local copy remains usable after a restart or when the **Catalog Source** is unreachable.
 
-The implementation is deliberately small but shaped like a production app: explicit module boundaries, inversion of dependencies, a single UI state per screen, a testable data layer, and documented trade-offs.
-
-> **Implementation coverage.** The module graph, domain contract, Hilt graph, single-activity navigation, cache-first list, real cache-backed detail screen, favorite controls in list and detail, Room catalog/favorites tables, **Stale** content, pull-to-refresh, interface-backed analytics (debug-only implementation), R8/release shrinking, and JVM tests are implemented. Pending behavior is called out where it matters rather than implied to be complete.
+The implementation is deliberately small but shaped like a production app: explicit module boundaries, inversion of dependencies, a single UI state per screen, a testable data layer, and documented trade-offs. Everything above is implemented; pending behavior (real analytics provider, Compose UI tests, favorites-only browse, signing) is called out where it matters rather than implied to be complete.
 
 ## Module structure
 
@@ -27,29 +25,6 @@ The implementation is deliberately small but shaped like a production app: expli
 | `:feature:albums` | List presentation | List screen, `AlbumsViewModel`, list UI state, list item composable with favorite toggle, stale/refresh states, pull-to-refresh, favorite-error snackbar |
 | `:feature:detail` | Detail presentation | Detail screen, `DetailViewModel`, detail UI state; cache-only observation by Album ID, Loading/Content/NotFound, favorite toggle with error state, full-size image with failure fallback |
 | `:app` | Composition root | `Application`, single `MainActivity`, `NavHost`, Hilt aggregation, debug-only analytics implementation binding, Coil image loader, release shrinking configuration |
-
-Package layout:
-
-```text
-data/src/main/java/fr/leboncoin/data/
-  di/          DataModule
-  local/       AlbumDatabase, dao/, entity/, model/
-  mapper/      DTO/entity/domain mappings
-  network/     api/, model/
-  repository/  AlbumRepositoryImpl
-
-feature/albums/src/main/java/fr/leboncoin/feature/albums/
-  AlbumsUiState, AlbumsViewModel, ui/
-
-feature/detail/src/main/java/fr/leboncoin/feature/detail/
-  DetailUiState, DetailViewModel, ui/
-
-core/src/main/java/fr/leboncoin/core/
-  analytics/     AnalyticsTracker port, AnalyticsEvent, NoOpAnalyticsTracker
-  ui/            FavoriteToggleButton, FavoriteErrorEffect
-domain/src/main/kotlin/fr/leboncoin/domain/
-  model/, repository/, usecase/
-```
 
 ### Dependency rule
 
@@ -181,6 +156,7 @@ UI models contain only display-ready fields. DTOs and Room entities never reach 
 ## Configuration changes and process death
 
 - ViewModels survive configuration changes through the ViewModel store; `StateFlow` replays the latest state to a new collector.
+- List scroll survives rotation and process death: `LazyColumn`'s default `LazyListState` ships a `Saver` and is saved/restored with the composition state. The detail image/title area uses a saveable `ScrollState` the same way.
 - Room survives process death. On recreation the cache is re-read before any refresh completes.
 - The selected **Album ID** is in the navigation back stack and therefore in `SavedStateHandle`; no album object is passed through an Intent.
 - No `GlobalScope`, no application-held Activity, and no static mutable state are used for screen loading.
@@ -212,7 +188,7 @@ UI models contain only display-ready fields. DTOs and Room entities never reach 
 | Analytics | JVM tests with a fake tracker at the ViewModel seam; impl tests for debug-only logging | `AnalyticsTracker` port |
 | Compose UI | Not automated in this iteration | Manual smoke + roadmap |
 
-The two seams are intentional. The fake repository proves screen behavior without Android; the fake API plus real Room proves mapping, reconciliation, favorite survival, and stale/error branches. MockK is not used because hand-written fakes make the contract explicit and the tests easier to defend.
+The two seams are intentional (51 JVM tests in total). The fake repository proves screen behavior without Android; the fake API plus real Room proves mapping, reconciliation, favorite survival, and stale/error branches. MockK is not used because hand-written fakes make the contract explicit and the tests easier to defend.
 
 ## Performance
 
