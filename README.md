@@ -105,7 +105,7 @@ An Android album catalog app built with Kotlin and Jetpack Compose, using the ex
 | Milestone | Scope | Status |
 | --- | --- | --- |
 | M1 | Six modules, domain contract, Hilt, single-activity navigation, list states, bug fixes, JVM tests | Complete (`00eadcb`) |
-| M2 | Room catalog cache, offline-first refresh, stale state, pull-to-refresh | Complete |
+| M2 | Room catalog cache, offline-first refresh, stale state, pull-to-refresh | Complete (`b7e9831`, review fixes `07596fd`) |
 | M3 | Cache-backed detail, favorites in the list and detail | Next |
 | M4 | Analytics, accessibility polish, R8/release hardening, final docs | Planned |
 
@@ -145,14 +145,15 @@ export PATH="$JAVA_HOME/bin:$PATH"
 ### Architecture
 
 ```text
-:app
-├── :feature:albums ──┐
-├── :feature:detail ──┼── :core
-│                     └── :domain
-└── :data ───────────────── :domain
+:app ──> :core, :domain, :data, :feature:albums, :feature:detail
+:feature:albums ──> :core, :domain
+:feature:detail ──> :core, :domain
+:data ──> :domain
+:core ──> no project modules
+:domain ──> no project modules
 ```
 
-The domain module is pure Kotlin; data implements its repository port; features never see DTOs, Room entities, or Retrofit services; app is the composition root.
+`:domain` is pure Kotlin; `:data` owns Retrofit, Room, mappers, and the repository adapter; features never see DTOs, Room entities, or Retrofit services; `:app` is the composition root. At M2, `:data` contains `local/`, `mapper/`, `network/`, `repository/`, and `di/`; `:feature:albums` contains the state, ViewModel, and `ui/`; `:feature:detail` is manifest-only and the placeholder route lives in `:app`; `:core` has no production sources yet.
 
 ### Documentation
 

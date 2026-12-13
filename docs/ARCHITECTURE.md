@@ -11,21 +11,41 @@ The implementation is deliberately small but shaped like a production app: expli
 ## Module structure
 
 ```
-:app
-├── :feature:albums ──┐
-├── :feature:detail ──┼── :core
-│                     └── :domain
-└── :data ───────────────── :domain
+:app -> :core, :domain, :data, :feature:albums, :feature:detail
+:feature:albums -> :core, :domain
+:feature:detail -> :core, :domain
+:data -> :domain
+:core -> no project modules
+:domain -> no project modules
 ```
 
 | Module | Responsibility | Key contents |
 | --- | --- | --- |
 | `:domain` | Pure business vocabulary and contracts | `Album`, `AlbumRepository` port, use cases, refresh result |
 | `:data` | Adapters to the outside world | Retrofit `AlbumApiService`, DTOs, mappers, Room albums/favorites tables and DAOs, cache-first repository, Hilt data bindings |
-| `:core` | Shared UI and cross-cutting contracts | Spark theme/components (planned), common composables (planned), analytics contract (M4) |
+| `:core` | Reserved boundary for shared UI and cross-cutting contracts | No production sources at M2; Spark is consumed directly by the feature and app modules until shared wrappers are extracted |
 | `:feature:albums` | List presentation | List screen, `AlbumsViewModel`, list UI state, list item composable, stale/refresh states, pull-to-refresh |
-| `:feature:detail` | Detail presentation | Detail screen, `DetailViewModel`, detail UI state (M3; currently a placeholder route in `:app`) |
+| `:feature:detail` | Detail presentation | Detail screen, `DetailViewModel`, detail UI state (M3; currently a manifest-only module and a placeholder route in `:app`) |
 | `:app` | Composition root | `Application`, single `MainActivity`, `NavHost`, Hilt aggregation, analytics implementation (M4), Coil image loader |
+
+Package layout at M2:
+
+```text
+data/src/main/java/fr/leboncoin/data/
+  di/          DataModule
+  local/       AlbumDatabase, dao/, entity/, model/
+  mapper/      DTO/entity/domain mappings
+  network/     api/, model/
+  repository/  AlbumRepositoryImpl
+
+feature/albums/src/main/java/fr/leboncoin/feature/albums/
+  AlbumsUiState, AlbumsViewModel, ui/
+
+feature/detail/  manifest only; placeholder route lives in :app
+core/            Android library with no production sources
+domain/src/main/kotlin/fr/leboncoin/domain/
+  model/, repository/, usecase/
+```
 
 ### Dependency rule
 
@@ -42,7 +62,7 @@ This is enforced by Gradle dependencies, not by convention alone. See [ADR 0002]
 | Milestone | Scope | Status |
 | --- | --- | --- |
 | M1 | Six modules, domain contract, Hilt, single-activity navigation, list states, bug fixes, JVM tests | Complete (`00eadcb`) |
-| M2 | Room catalog cache, offline-first refresh, stale state, pull-to-refresh | Complete |
+| M2 | Room catalog cache, offline-first refresh, stale state, pull-to-refresh | Complete (`b7e9831`, review fixes `07596fd`) |
 | M3 | Cache-backed detail, favorites in the list and detail | Next |
 | M4 | Analytics, accessibility polish, R8/release hardening, final docs | Planned |
 
@@ -97,24 +117,23 @@ The data layer returns an explicit refresh result instead of swallowing exceptio
 
 ### Launch
 
-1. `AlbumsViewModel` starts observing `ObserveAlbums`.
-2. Room emits the cached list. If it is empty, the UI is `Loading`; if not, it is `Content`.
-3. The ViewModel invokes `RefreshAlbums`.
-4. The repository calls the **Catalog Source**, maps the snapshot, and writes it transactionally.
-5. Room emits the updated list; the UI becomes `Content` with `isRefreshing = false`.
-6. If the refresh fails and cache exists, the UI remains `Content` with `isStale = true`; if no cache exists, it becomes `Error`.
+1. `AlbumsViewModel` starts observing `ObserveAlbums` and invokes `RefreshAlbums`; the cache read and the refresh run concurrently.
+2. Room emits the cached list. If it is empty, the UI stays `Loading` while the refresh runs; otherwise it is `Content` with `isRefreshing = true`.
+3. The repository calls the **Catalog Source**, maps the snapshot, and writes it transactionally.
+4. Room emits the updated list; the UI becomes `Content` with `isRefreshing = false`.
+5. If the refresh fails and cache exists, the UI remains `Content` with `isStale = true`; if no cache exists, it becomes `Error`.
 
 The network is never on the critical path for display, so a slow or failed refresh does not block the cached experience.
 
 ### Pull to refresh and retry
 
-Both pull-to-refresh and the error retry call the same `RefreshAlbums` use case. While a refresh is active, `isRefreshing` disables duplicate triggers. A retry from `Error` transitions to `Loading` until it succeeds or fails again.
+Both pull-to-refresh and the error retry call the same `RefreshAlbums` use case. The ViewModel ignores duplicate calls while a refresh job is active, and `isRefreshing` reflects that state. A retry from `Error` transitions to `Loading` until it succeeds or fails again.
 
-### Favorite toggle
+### Favorite toggle (M3 target)
 
-`SetFavorite(albumId, favorited)` writes to the `favorites` table. The list and detail screens both observe Room, so the heart state and any favorite-dependent UI update without manual synchronization between screens.
+`SetFavorite(albumId, favorited)` writes to the `favorites` table. Once wired in M3, the list and detail screens both observe Room, so the heart state and any favorite-dependent UI update without manual synchronization between screens.
 
-### Detail
+### Detail (M3 target)
 
 `DetailViewModel` observes `GetAlbum(albumId)` from Room:
 

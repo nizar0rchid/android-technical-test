@@ -25,7 +25,7 @@ Each entry states the symptom, the root cause, the correction, and the check tha
 
 M1 resolution summary (`00eadcb`): fixed B-04, B-07, B-08, B-10, B-11, B-13, and B-14; partially fixed B-03, B-05, B-06, B-09, B-15, and B-16; B-12 is still pending.
 
-M2 resolution summary: B-03 is fixed by the cache-first repository and stale/refreshing/empty/error list states; B-15 now includes offline cache and persisted favorites; B-16 now includes Room repository and ViewModel coverage. Detail UI, favorite controls, analytics, and release shrinking remain for M3-M4. The per-entry Verification sections describe the final acceptance check, so partial entries still have pending checks.
+M2 resolution summary (`b7e9831`; review fixes `07596fd`): B-03 is fixed by the cache-first repository and stale/refreshing/empty/error list states; B-15 now includes offline cache and persisted favorites; B-16 now includes Room repository and ViewModel coverage. Detail UI, favorite controls, analytics, and release shrinking remain for M3-M4. The per-entry Verification sections describe the final acceptance check, so partial entries still have pending checks.
 
 ## B-01 — The app called an obsolete catalog endpoint
 

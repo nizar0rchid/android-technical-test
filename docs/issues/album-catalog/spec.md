@@ -92,7 +92,7 @@ Six Gradle modules implement a pragmatic Clean/onion architecture:
 
 - **:app** — Android application, Hilt root, single-activity navigation host, composition root, release configuration, analytics implementation.
 - **:core** — shared design-system/theme wrappers and cross-cutting contracts (including the analytics interface). It must not depend on data or feature modules.
-- **:domain** — pure Kotlin/JVM. Contains the Album domain model, the repository port, the analytics port, and the use cases. It must not depend on Android, Retrofit, Room, or Compose.
+- **:domain** — pure Kotlin/JVM. Contains the Album domain model, the repository port, and the use cases. It must not depend on Android, Retrofit, Room, or Compose.
 - **:data** — implements the repository port using Retrofit and Room. Contains DTOs, entities, mappers, and data-source implementations. It depends on domain only.
 - **:feature:albums** — list screen and its ViewModel. Depends on domain and core, never on data.
 - **:feature:detail** — detail screen and its ViewModel. Depends on domain and core, never on data.
