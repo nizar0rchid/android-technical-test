@@ -96,22 +96,26 @@ If more time is needed, please ask.
 
 ---
 
-## Implementation
+## Solution
 
-An Android album catalog app built with Kotlin and Jetpack Compose, using the existing Spark design system. The target is offline-first; delivery is tracked in four milestones.
+An offline-first Android album catalog built with Kotlin, Jetpack Compose, Room, Retrofit, Hilt, and the existing Spark design system. The UI reads the catalog from a local Room cache, refreshes in the background, and remains usable after a restart or when the network is unavailable.
 
-### Delivery status
+### How the submission addresses the brief
 
-| Milestone | Scope | Status |
+| Criterion | Response | Evidence |
 | --- | --- | --- |
-| M1 | Six modules, domain contract, Hilt, single-activity navigation, list states, bug fixes, JVM tests | Complete (`00eadcb`) |
-| M2 | Room catalog cache, offline-first refresh, stale state, pull-to-refresh | Complete (`b7e9831`, review fixes `07596fd`) |
-| M3 | Cache-backed detail, favorites in the list and detail | Next |
-| M4 | Analytics, accessibility polish, R8/release hardening, final docs | Planned |
-
-**Working now:** cache-first list that survives restart and works offline, background refresh, stale content after a failed refresh, pull-to-refresh, Loading/Content/Empty/Error states, retry, one launcher, Hilt DI, persisted favorites at the data layer, navigation to a placeholder detail route, and a JVM test suite.
-
-**Not yet:** real detail screen, favorite controls in the list/detail, analytics, and release shrinking.
+| Offline persistence | Room is the UI source of truth. Refresh writes the full snapshot transactionally, and cached content is available after restart or network failure. | `data/`, [ADR 0001](docs/adr/0001-offline-first-room-cache.md) |
+| Favorites persisted locally | A separate `favorites` table and an idempotent `SetFavorite` use case persist marks; favorites survive refresh and reappear in the joined `Album` stream. The user-facing toggle is the next required slice. | `data/`, `domain/`, `docs/ARCHITECTURE.md` |
+| Detail screen | The `detail/{albumId}` route carries only the album ID. The cache-backed detail screen is the next required slice. | `app/.../navigation`, `docs/ARCHITECTURE.md` |
+| Architecture | Six Gradle modules with inward dependencies; presentation never reaches into DTOs, Room entities, or Retrofit services. | [Architecture](docs/ARCHITECTURE.md), [ADR 0002](docs/adr/0002-six-module-clean-architecture.md) |
+| Multi-modularity | `:app`, `:core`, `:domain`, `:data`, `:feature:albums`, and `:feature:detail`, wired and enforced in Gradle. | `settings.gradle.kts`, module build files |
+| Patterns | MVVM, one immutable `StateFlow` per screen, repository/local source of truth, use cases as domain seams, constructor injection. | [Architecture](docs/ARCHITECTURE.md) |
+| Bug fixing | A 16-entry ledger records the starting bugs and traps with symptom, root cause, correction, and verification. | [Bug and trap ledger](docs/BUGS.md) |
+| Tests | 28 JVM tests cover domain use cases, Room repository behavior, mappers, and ViewModel states. | `domain/src/test`, `data/src/test`, `feature/albums/src/test` |
+| Dependency injection | Hilt + KSP provides ViewModels, use cases, repository, Room database, API service, and the Hilt graph at compile time. | `data/.../di`, `docs/ARCHITECTURE.md` |
+| Library choices | A comparison table explains each choice, the alternatives considered, and the trade-off. | [Libraries and rationale](docs/ARCHITECTURE.md#libraries-and-rationale) |
+| Performance | Room queries and mapping run off the main thread; `LazyColumn` uses stable album IDs; Coil sizes and caches images; paging has an explicit growth trigger. | [Performance](docs/ARCHITECTURE.md#performance) |
+| Evolution planning | A trigger-based roadmap covers CI, formatting, UI tests, favorites filtering, paging, offline sync, and release hardening. | [Roadmap](docs/ROADMAP.md) |
 
 The **Catalog Source** is `https://leboncoin.github.io/android-technical-test/technical-test.json`.
 
@@ -153,14 +157,13 @@ export PATH="$JAVA_HOME/bin:$PATH"
 :domain ──> no project modules
 ```
 
-`:domain` is pure Kotlin; `:data` owns Retrofit, Room, mappers, and the repository adapter; features never see DTOs, Room entities, or Retrofit services; `:app` is the composition root. At M2, `:data` contains `local/`, `mapper/`, `network/`, `repository/`, and `di/`; `:feature:albums` contains the state, ViewModel, and `ui/`; `:feature:detail` is manifest-only and the placeholder route lives in `:app`; `:core` has no production sources yet.
+`:domain` is pure Kotlin; `:data` owns Retrofit, Room, mappers, and the repository adapter; features never see DTOs, Room entities, or Retrofit services; `:app` is the composition root. `:data` contains `local/`, `mapper/`, `network/`, `repository/`, and `di/`; `:feature:albums` contains the state, ViewModel, and `ui/`; `:feature:detail` is manifest-only and the placeholder route lives in `:app`; `:core` is an empty Android-library boundary reserved for shared UI and cross-cutting contracts.
 
 ### Documentation
 
-- [Architecture and decision log](docs/ARCHITECTURE.md)
+- [Architecture, patterns, libraries, and tests](docs/ARCHITECTURE.md)
 - [Bug and trap ledger](docs/BUGS.md)
-- [Roadmap](docs/ROADMAP.md)
+- [Roadmap and evolution triggers](docs/ROADMAP.md)
 - [Glossary](GLOSSARY.md)
-- [Specification](docs/issues/album-catalog/spec.md)
 - [ADR 0001: offline-first Room cache](docs/adr/0001-offline-first-room-cache.md)
 - [ADR 0002: six-module architecture](docs/adr/0002-six-module-clean-architecture.md)

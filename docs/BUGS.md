@@ -1,6 +1,6 @@
 # Bug and trap ledger
 
-This ledger records the defects and architectural traps found in the starting code, not just the visible crashes. The first two were fixed in commit `0cc3e4e`; M1 (merge `00eadcb`) fixed or partially fixed the foundation group; M2 added the offline cache, stale states, and persisted favorites. The remaining corrections are specified by [the specification](issues/album-catalog/spec.md) and [the architecture](ARCHITECTURE.md).
+This ledger records the defects and architectural traps found in the starting code, not just the visible crashes. The first two were fixed in commit `0cc3e4e`; the foundation work fixed the lifecycle, DI, logging, and test issues and replaced the duplicate navigation shell; the offline slice added the cache, stale states, and persisted favorites. The remaining corrections are described in [the architecture](ARCHITECTURE.md) and [the roadmap](ROADMAP.md).
 
 Each entry states the symptom, the root cause, the correction, and the check that prevents the bug from returning.
 
@@ -8,24 +8,22 @@ Each entry states the symptom, the root cause, the correction, and the check tha
 | --- | --- | --- | --- |
 | B-01 | Network endpoint | Critical | Fixed in `0cc3e4e` |
 | B-02 | Build configuration | High | Fixed in `0cc3e4e` |
-| B-03 | Error handling and states | Critical | Fixed in M2 |
-| B-04 | ViewModel lifecycle and streams | High | Fixed in M1 |
-| B-05 | Navigation and manifest | Medium | Partially fixed (M1); real detail in M3 |
-| B-06 | Detail handoff | Medium | Partially fixed (M1); real detail in M3 |
-| B-07 | Unit test compilation | High | Fixed in M1 |
-| B-08 | HTTP logging | Medium | Fixed in M1 |
-| B-09 | Analytics lifecycle | High | Partially fixed (M1); new analytics in M4 |
-| B-10 | Compose modifier reuse | Medium | Fixed in M1 |
-| B-11 | Domain labeling | Low | Fixed in M1 |
-| B-12 | Release consumer rules | Medium | Pending (M4) |
-| B-13 | Dependency wiring | High | Fixed in M1 |
-| B-14 | Image request headers | Low | Fixed in M1 |
-| B-15 | Missing product requirements | Critical | Partially fixed (M1-M2); detail/favorites UI in M3 |
-| B-16 | Test coverage | High | Partially fixed (M1-M2); detail/analytics coverage in M3-M4 |
+| B-03 | Error handling and states | Critical | Fixed |
+| B-04 | ViewModel lifecycle and streams | High | Fixed |
+| B-05 | Navigation and manifest | Medium | Partially fixed; detail UI pending |
+| B-06 | Detail handoff | Medium | Partially fixed; detail UI pending |
+| B-07 | Unit test compilation | High | Fixed |
+| B-08 | HTTP logging | Medium | Fixed |
+| B-09 | Analytics lifecycle | High | Partially fixed; replacement analytics pending |
+| B-10 | Compose modifier reuse | Medium | Fixed |
+| B-11 | Domain labeling | Low | Fixed |
+| B-12 | Release consumer rules | Medium | Pending |
+| B-13 | Dependency wiring | High | Fixed |
+| B-14 | Image request headers | Low | Fixed |
+| B-15 | Missing product requirements | Critical | Partially fixed; detail/favorites UI pending |
+| B-16 | Test coverage | High | Partially fixed; detail/analytics tests pending |
 
-M1 resolution summary (`00eadcb`): fixed B-04, B-07, B-08, B-10, B-11, B-13, and B-14; partially fixed B-03, B-05, B-06, B-09, B-15, and B-16; B-12 is still pending.
-
-M2 resolution summary (`b7e9831`; review fixes `07596fd`): B-03 is fixed by the cache-first repository and stale/refreshing/empty/error list states; B-15 now includes offline cache and persisted favorites; B-16 now includes Room repository and ViewModel coverage. Detail UI, favorite controls, analytics, and release shrinking remain for M3-M4. The per-entry Verification sections describe the final acceptance check, so partial entries still have pending checks.
+Resolution summary: B-03, B-04, B-07, B-08, B-10, B-11, B-13, and B-14 are fixed. B-05, B-06, B-09, B-15, and B-16 are partially fixed. B-12 is pending. The per-entry Verification sections describe the acceptance check, so partial entries still have pending checks.
 
 ## B-01 — The app called an obsolete catalog endpoint
 
@@ -83,9 +81,9 @@ M2 resolution summary (`b7e9831`; review fixes `07596fd`): B-03 is fixed by the 
 
 **Root cause**: The list started `DetailsActivity` without extras, and the placeholder did not read an ID.
 
-**Correction**: Navigation carries the **Album ID** as a route argument. `DetailViewModel` observes that ID from Room and renders `Content` or `NotFound`.
+**Correction**: Navigation carries the **Album ID** as a route argument, and the placeholder destination reads it. A cache-backed `DetailViewModel` that observes that ID from Room is still pending.
 
-**Verification**: Detail tests cover found and missing IDs; manual navigation opens the selected album.
+**Verification**: Manual navigation opens the placeholder with the selected ID; detail tests are pending.
 
 ## B-07 — The unit test did not compile
 
@@ -113,9 +111,9 @@ M2 resolution summary (`b7e9831`; review fixes `07596fd`): B-03 is fixed by the 
 
 **Root cause**: `AnalyticsHelper` accepted an Activity `Context`, used a nullable context, printed events, and persisted events in preferences. It was wired through the manual dependency container and `Logger`.
 
-**Correction**: A small analytics contract lives in `:core`; the implementation lives in `:app`, holds no Activity, uses debug-only logging, and does not persist events. ViewModels depend on the contract and tests can use a fake.
+**Correction**: The Activity-retaining helper, global logger, and preference writes were removed. A replacement analytics contract in `:core` and implementation in `:app` are pending; they must hold no Activity, use debug-only logging, and avoid persistence.
 
-**Verification**: LeakCanary shows no retained Activity after rotation; code review confirms no `Context` in the contract and no preferences.
+**Verification**: Code review confirms the old helper and preference writes are gone; replacement analytics tests are pending.
 
 ## B-10 — The same Compose modifier was applied twice
 
@@ -143,9 +141,9 @@ M2 resolution summary (`b7e9831`; review fixes `07596fd`): B-03 is fixed by the 
 
 **Root cause**: The module build file declared a consumer ProGuard file that did not exist in the module.
 
-**Correction**: The file is added with the Retrofit/kotlinx.serialization rules needed by the data layer; app-level rules cover Hilt, Room, Spark, and Coil.
+**Correction**: Release hardening is pending. The consumer rules file and app-level rules for Hilt, Room, Retrofit, kotlinx.serialization, Spark, and Coil still need to be added and verified.
 
-**Verification**: `assembleRelease` succeeds and a release smoke test loads the list and opens detail.
+**Verification**: Pending until R8 and resource shrinking are enabled; `assembleRelease` alone does not prove the rules.
 
 ## B-13 — Manual dependency wiring and an unchecked ViewModel factory cast
 
@@ -173,9 +171,9 @@ M2 resolution summary (`b7e9831`; review fixes `07596fd`): B-03 is fixed by the 
 
 **Root cause**: The starting app only fetched a list into memory; the remaining requirements were unimplemented.
 
-**Correction**: Room-backed **Catalog Cache**, persisted **Favorites**, offline-first startup, pull-to-refresh, stale/error handling, and a cache-backed detail screen are implemented per the specification.
+**Correction**: Room-backed **Catalog Cache**, persisted **Favorites**, offline-first startup, pull-to-refresh, and stale/error handling are implemented. The real detail screen and user-facing favorite controls are still pending.
 
-**Verification**: Manual checks: load, kill, relaunch offline, refresh while offline, favorite/unfavorite, rotate, open detail, and survive process death.
+**Verification**: Implemented checks: load, kill, relaunch offline, refresh while offline, rotate, and survive process death. Pending checks: favorite/unfavorite from the UI and open a real detail screen.
 
 ## B-16 — Only an example test existed
 

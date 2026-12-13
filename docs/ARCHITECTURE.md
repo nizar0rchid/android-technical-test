@@ -2,11 +2,11 @@
 
 ## Purpose
 
-This Android app displays a remotely published **Catalog** of **Albums**, lets people mark **Favorites**, and opens a detail screen. It is **offline-first**: the **Catalog Cache** is the source of truth for the UI, **Refresh** happens in the background, and a local copy remains usable after a restart or when the **Catalog Source** is unreachable.
+This Android app displays a remotely published **Catalog** of **Albums**. The design also supports marking **Favorites** and opening a detail screen; those two UI slices are still pending. It is **offline-first**: the **Catalog Cache** is the source of truth for the UI, **Refresh** happens in the background, and a local copy remains usable after a restart or when the **Catalog Source** is unreachable.
 
 The implementation is deliberately small but shaped like a production app: explicit module boundaries, inversion of dependencies, a single UI state per screen, a testable data layer, and documented trade-offs.
 
-> **Delivery status (M2).** The module graph, domain contract, Hilt graph, single-activity navigation, cache-first list, Room catalog/favorites tables, **Stale** content, pull-to-refresh, and JVM tests are implemented. Detail is still a placeholder, favorite controls are not wired, and analytics/R8 are scheduled for M3-M4. The sections below describe the target architecture; the milestone table records the current deviations.
+> **Implementation coverage.** The module graph, domain contract, Hilt graph, single-activity navigation, cache-first list, Room catalog/favorites tables, **Stale** content, pull-to-refresh, and JVM tests are implemented. The real detail screen and favorite controls are the remaining required UI slices; analytics and release hardening are deferred. Pending behavior is called out where it matters rather than implied to be complete.
 
 ## Module structure
 
@@ -23,12 +23,12 @@ The implementation is deliberately small but shaped like a production app: expli
 | --- | --- | --- |
 | `:domain` | Pure business vocabulary and contracts | `Album`, `AlbumRepository` port, use cases, refresh result |
 | `:data` | Adapters to the outside world | Retrofit `AlbumApiService`, DTOs, mappers, Room albums/favorites tables and DAOs, cache-first repository, Hilt data bindings |
-| `:core` | Reserved boundary for shared UI and cross-cutting contracts | No production sources at M2; Spark is consumed directly by the feature and app modules until shared wrappers are extracted |
+| `:core` | Reserved boundary for shared UI and cross-cutting contracts | No production sources yet; Spark is consumed directly by the feature and app modules until shared wrappers are extracted |
 | `:feature:albums` | List presentation | List screen, `AlbumsViewModel`, list UI state, list item composable, stale/refresh states, pull-to-refresh |
-| `:feature:detail` | Detail presentation | Detail screen, `DetailViewModel`, detail UI state (M3; currently a manifest-only module and a placeholder route in `:app`) |
-| `:app` | Composition root | `Application`, single `MainActivity`, `NavHost`, Hilt aggregation, analytics implementation (M4), Coil image loader |
+| `:feature:detail` | Detail presentation | Detail screen, `DetailViewModel`, detail UI state (currently a manifest-only module and a placeholder route in `:app`) |
+| `:app` | Composition root | `Application`, single `MainActivity`, `NavHost`, Hilt aggregation, analytics implementation (pending), Coil image loader |
 
-Package layout at M2:
+Package layout:
 
 ```text
 data/src/main/java/fr/leboncoin/data/
@@ -57,22 +57,11 @@ domain/src/main/kotlin/fr/leboncoin/domain/
 
 This is enforced by Gradle dependencies, not by convention alone. See [ADR 0002](adr/0002-six-module-clean-architecture.md).
 
-### Delivery milestones
-
-| Milestone | Scope | Status |
-| --- | --- | --- |
-| M1 | Six modules, domain contract, Hilt, single-activity navigation, list states, bug fixes, JVM tests | Complete (`00eadcb`) |
-| M2 | Room catalog cache, offline-first refresh, stale state, pull-to-refresh | Complete (`b7e9831`, review fixes `07596fd`) |
-| M3 | Cache-backed detail, favorites in the list and detail | Next |
-| M4 | Analytics, accessibility polish, R8/release hardening, final docs | Planned |
-
-Current M2 deviation: detail is a placeholder route in `:app`, favorite controls are only persisted through the repository and not exposed in the list/detail UI, and analytics/R8 are not implemented. These are milestone boundaries, not the final design.
-
 ## Patterns
 
 ### Clean architecture with ports and adapters
 
-`AlbumRepository` is defined in `:domain` and implemented by the data adapter in `:data` (network-backed at M1, Room-backed from M2). Features observe and call the port; they never see the JSON DTO, the Room entity, or the Retrofit service. The domain model is the only type crossing the boundary.
+`AlbumRepository` is defined in `:domain` and implemented by the data adapter in `:data` (Room-backed adapter). Features observe and call the port; they never see the JSON DTO, the Room entity, or the Retrofit service. The domain model is the only type crossing the boundary.
 
 ### MVVM with unidirectional data flow
 
@@ -129,11 +118,11 @@ The network is never on the critical path for display, so a slow or failed refre
 
 Both pull-to-refresh and the error retry call the same `RefreshAlbums` use case. The ViewModel ignores duplicate calls while a refresh job is active, and `isRefreshing` reflects that state. A retry from `Error` transitions to `Loading` until it succeeds or fails again.
 
-### Favorite toggle (M3 target)
+### Favorite toggle (UI pending)
 
-`SetFavorite(albumId, favorited)` writes to the `favorites` table. Once wired in M3, the list and detail screens both observe Room, so the heart state and any favorite-dependent UI update without manual synchronization between screens.
+`SetFavorite(albumId, favorited)` writes to the `favorites` table. When wired, the list and detail screens both observe Room, so the heart state and any favorite-dependent UI update without manual synchronization between screens.
 
-### Detail (M3 target)
+### Detail (pending)
 
 `DetailViewModel` observes `GetAlbum(albumId)` from Room:
 
@@ -205,7 +194,7 @@ UI models contain only display-ready fields. DTOs and Room entities never reach 
 | Images | Coil 3 | Glide, Picasso | Compose-first API, memory/disk caching, existing dependency |
 | Tests | JUnit4, coroutines-test, Turbine, Robolectric | MockK, instrumentation-first | Fast JVM feedback; fakes keep tests readable; Robolectric exercises real Room without an emulator |
 | Debug tooling | LeakCanary | Manual leak checks | Already present and useful while replacing Activity-held analytics |
-| Release | R8 + resource shrinking | No shrinking; baseline profiles now | Smaller artifact and obfuscation; baseline profiles need device measurement and are deferred |
+| Release hardening | R8 + resource shrinking (pending) | No shrinking; baseline profiles now | Smaller artifact and obfuscation; baseline profiles need device measurement and are deferred |
 
 ## Testing strategy
 
@@ -225,14 +214,14 @@ The two seams are intentional. The fake repository proves screen behavior withou
 - Room queries run off the main thread; network and mapping run on `Dispatchers.IO`.
 - Coil requests the thumbnail size rather than the full image for list rows, with memory and disk caching.
 - The payload is about 1 MB; a full snapshot refresh is acceptable. Paging is deferred with an explicit trigger (roughly >10k rows or a visibly slow first load).
-- Release builds enable R8 and resource shrinking. The release variant is assembled and manually smoke-tested because shrinking rules are a common source of production-only failures.
+- Release hardening is pending: R8 and resource shrinking are not enabled yet, so the release variant is currently unminified. The keep rules must be verified when shrinking is turned on.
 - HTTP logging is enabled only in debug builds.
 
 ## Security and privacy
 
 - The app reads public, read-only data over HTTPS; there are no credentials or tokens.
 - No personal data is stored; the **Favorites** table contains only **Album IDs** and timestamps.
-- Analytics emits event names and **Album IDs** only; it has no user identifier and no Activity reference.
+- Analytics is not implemented yet; the starting Activity-retaining helper was removed rather than carried forward.
 - Only the launcher Activity is exported. The removed `DetailsActivity` had a second exported launcher entry.
 - Release logs are quiet; debug logs are not shipped.
 
@@ -248,7 +237,7 @@ The two seams are intentional. The fake repository proves screen behavior withou
 | One `StateFlow` per screen | `SharedFlow` for events, multiple state streams | Replay after rotation, atomic UI state, no lost errors |
 | Hilt over manual DI | Koin, manual factories | Compile-time validation, scoped ViewModels, standard Android integration |
 | JVM-only automated tests | Instrumentation/Compose tests | Fast, deterministic feedback within the timebox; gaps are explicit in the roadmap |
-| R8 without baseline profiles | No shrinking, baseline profiles now | Meaningful size/obfuscation win without device lab setup |
+| R8 before release, baseline profiles later | No shrinking, baseline profiles now | Meaningful size/obfuscation win without device lab setup; shrinking rules are verified during release hardening |
 | No paging this iteration | Paging 3 immediately | 5000 simple rows do not justify the added complexity; explicit growth trigger recorded |
 | Keep "Album" vocabulary | Rename to Photo/Track | Product language and assignment use Album; the misleading "Track" chip is removed |
 
@@ -274,29 +263,24 @@ The two seams are intentional. The fake repository proves screen behavior withou
 
 **Why keep the name Album if the JSON is photos?** Album is the product and assignment vocabulary, and renaming would ripple through the API contract for no user benefit. The incorrect "Track #id" label is removed; "Album Grouping" and "Album ID" are kept distinct in the glossary.
 
-**Why R8 without baseline profiles?** R8 and shrinking give immediate size and obfuscation benefits. Baseline profiles require device measurement and startup benchmarking; they are a roadmap item, not a correctness prerequisite.
-
-**Why an analytics interface if it only logs?** The seam keeps analytics out of screens and ViewModels, makes it fakeable, and prevents the starting code's Activity leak and preference misuse. Swapping in a real SDK becomes a binding change.
-
 **Why use cases if they are thin?** They keep the presentation layer on a domain-only API and give a stable test seam. If a use case grows orchestration, it already has a home; if the app stays this small, the indirection cost is a few lines.
 
 ## Known limitations and risks
 
+- The real detail screen is a placeholder, and favorite controls are not exposed in the UI yet; favorites are persisted at the data layer.
 - No Compose UI or navigation automation; manual smoke testing covers the end-to-end path.
-- No Favorites screen/filter yet; favorites are toggled and persisted but not browsed separately.
+- No favorites-only screen/filter; that remains a roadmap item.
 - English-only resources; French localization and RTL are planned.
 - No baseline profiles, Macrobenchmark, or CI pipeline yet.
-- R8 keep rules for Hilt, Room, Retrofit, kotlinx.serialization, Spark, and Coil must be verified in a release build; this is the most likely production-only failure.
+- R8 and resource shrinking are not enabled yet; keep rules for Hilt, Room, Retrofit, kotlinx.serialization, Spark, and Coil must be verified when they are.
 - The **Catalog Source** is a full 1 MB snapshot; if it grows substantially or gains server-side filtering, the refresh and paging design must be revisited.
 - Robolectric may download Android runtime artifacts on the first test run; subsequent runs are offline-capable.
 - The release artifact still needs a signing/release pipeline before distribution.
 
 ## Documentation map
 
-- [Specification](issues/album-catalog/spec.md): problem, user stories, decisions, testing seams, out-of-scope.
-- [Implementation tickets](issues/album-catalog/issues/): task graph and current milestone status.
-- [Bug and trap ledger](BUGS.md): starting-state defects, root causes, corrections.
+- [Bug and trap ledger](BUGS.md): starting-state defects, root causes, corrections, verification.
 - [Roadmap](ROADMAP.md): deferred work with triggers.
 - [Glossary](../GLOSSARY.md): product vocabulary.
-- [ADR 0001](adr/0001-offline-first-room-cache.md): offline-first Room cache.
+- [ADR 0001](adr/0001-offline-first-room-cache.md): Room as the local source of truth.
 - [ADR 0002](adr/0002-six-module-clean-architecture.md): module boundaries.

@@ -24,7 +24,7 @@ This delivery is intentionally scoped. Complexity is added when a trigger is met
 
 **What**: A favorites destination or a filter on the album list, backed by the existing favorites table and `ObserveAlbums` query.
 
-**Why now**: The data model already supports it; M2 persists favorites but does not expose a toggle, and M3 wires the toggle into the list/detail. A favorites-only destination remains the most visible deferred browse feature.
+**Why now**: The data model already supports it; favorites are persisted but no UI toggle exists yet. The next UI slice wires the toggle into list/detail; a favorites-only destination remains the most visible deferred browse feature.
 
 **Done when**: A user can browse only favorites, empty-state copy exists, and removing the last favorite updates the view.
 
@@ -56,7 +56,7 @@ This delivery is intentionally scoped. Complexity is added when a trigger is met
 
 **What**: Bind the analytics contract to a real provider and add crash reporting behind the same app-level seam.
 
-**Why now**: Analytics is deferred to M4; that ticket defines the core contract, event names, and fake implementation, after which swapping in a real binding is small.
+**Why now**: Analytics is not implemented yet. The analytics slice will define the core contract, event names, and fake implementation, after which swapping in a real binding is small.
 
 **Done when**: Events appear in the provider with no PII, and release crashes are grouped.
 
@@ -140,7 +140,7 @@ This delivery is intentionally scoped. Complexity is added when a trigger is met
 
 **What**: Signing, versioning, changelog, and artifact publishing; optionally Play internal track.
 
-**Why later**: This is a technical test, not a store release. The release build is assembled and smoke-tested as part of M4 hardening.
+**Why later**: This is a technical test, not a store release. The release build will be assembled and smoke-tested during release hardening.
 
 ### 20. Dependency automation
 
