@@ -1,8 +1,10 @@
 package fr.leboncoin.core.ui
 
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.adevinta.spark.ExperimentalSparkApi
 import com.adevinta.spark.components.iconbuttons.toggle.IconToggleButtonGhost
 import com.adevinta.spark.components.iconbuttons.toggle.IconToggleButtonIcons
@@ -34,6 +36,7 @@ fun FavoriteToggleButton(
             },
             albumTitle,
         ),
-        modifier = modifier,
+        // Guarantee an accessible touch target regardless of the icon's visual size.
+        modifier = modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
     )
 }

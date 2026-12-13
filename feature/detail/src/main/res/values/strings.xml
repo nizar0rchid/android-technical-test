@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="detail_title">Album details</string>
+    <string name="detail_loading_description">Loading album details</string>
     <string name="detail_back">Back</string>
     <string name="detail_image_description">Cover of %1$s</string>
     <string name="detail_image_error">Image unavailable</string>

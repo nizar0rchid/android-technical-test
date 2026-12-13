@@ -14,16 +14,16 @@ Each entry states the symptom, the root cause, the correction, and the check tha
 | B-06 | Detail handoff | Medium | Fixed |
 | B-07 | Unit test compilation | High | Fixed |
 | B-08 | HTTP logging | Medium | Fixed |
-| B-09 | Analytics lifecycle | High | Partially fixed; replacement analytics pending |
+| B-09 | Analytics lifecycle | High | Fixed |
 | B-10 | Compose modifier reuse | Medium | Fixed |
 | B-11 | Domain labeling | Low | Fixed |
-| B-12 | Release consumer rules | Medium | Pending |
+| B-12 | Release consumer rules | Medium | Fixed |
 | B-13 | Dependency wiring | High | Fixed |
 | B-14 | Image request headers | Low | Fixed |
 | B-15 | Missing product requirements | Critical | Fixed |
-| B-16 | Test coverage | High | Partially fixed; analytics tests pending |
+| B-16 | Test coverage | High | Fixed |
 
-Resolution summary: B-03, B-04, B-05, B-06, B-07, B-08, B-10, B-11, B-13, B-14, and B-15 are fixed. B-09 and B-16 are partially fixed. B-12 is pending. The per-entry Verification sections describe the acceptance check, so partial entries still have pending checks.
+Resolution summary: all 16 entries (B-01–B-16) are fixed. The per-entry Verification sections describe the acceptance check for each.
 
 ## B-01 — The app called an obsolete catalog endpoint
 
@@ -111,9 +111,9 @@ Resolution summary: B-03, B-04, B-05, B-06, B-07, B-08, B-10, B-11, B-13, B-14, 
 
 **Root cause**: `AnalyticsHelper` accepted an Activity `Context`, used a nullable context, printed events, and persisted events in preferences. It was wired through the manual dependency container and `Logger`.
 
-**Correction**: The Activity-retaining helper, global logger, and preference writes were removed. A replacement analytics contract in `:core` and implementation in `:app` are pending; they must hold no Activity, use debug-only logging, and avoid persistence.
+**Correction**: The Activity-retaining helper, global logger, and preference writes were removed. The replacement is an interface-backed contract in `:core` (`AnalyticsTracker` with typed `ScreenView`/`AlbumSelected`/`FavoriteToggled` events) and a debug-only logging implementation in `:app` (`DebugAnalyticsTracker`). It holds no Activity or Context, writes no preferences, and is silent in release builds; a real provider can be bound behind the same seam later.
 
-**Verification**: Code review confirms the old helper and preference writes are gone; replacement analytics tests are pending.
+**Verification**: Code review confirms the old helper and preference writes are gone. ViewModel tests prove screen-view, selection, and successful-toggle events through a fake tracker (failed toggles are not tracked as successful); the app implementation has unit tests for debug-only logging and stable event messages.
 
 ## B-10 — The same Compose modifier was applied twice
 
@@ -141,9 +141,9 @@ Resolution summary: B-03, B-04, B-05, B-06, B-07, B-08, B-10, B-11, B-13, B-14, 
 
 **Root cause**: The module build file declared a consumer ProGuard file that did not exist in the module.
 
-**Correction**: Release hardening is pending. The consumer rules file and app-level rules for Hilt, Room, Retrofit, kotlinx.serialization, Spark, and Coil still need to be added and verified.
+**Correction**: `:data/consumer-rules.pro` now exists with keeps for kotlinx.serialization DTOs/serializers, Room entities/row types, and the Retrofit service (generic signatures preserved for `List<AlbumDto>`). The app release build enables R8 minification and resource shrinking, with app-level rules in `app/proguard-rules.pro`. Keeps for libraries that ship their own consumer rules (Hilt entry points, Room database) are documented there instead of duplicated; Spark and Coil need none beyond reachable call sites.
 
-**Verification**: Pending until R8 and resource shrinking are enabled; `assembleRelease` alone does not prove the rules.
+**Verification**: `:app:assembleRelease` is green, and the R8 mapping/seeds outputs confirm `AlbumDto`, its serializer/companion, `AlbumDatabase_Impl`, the Room entities, and `AlbumApiService` survive shrinking with their names intact. Runtime behavior of the shrunk artifact is covered by manual smoke testing.
 
 ## B-13 — Manual dependency wiring and an unchecked ViewModel factory cast
 

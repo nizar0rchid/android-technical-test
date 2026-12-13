@@ -4,6 +4,10 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import fr.leboncoin.core.analytics.AnalyticsEvent
+import fr.leboncoin.core.analytics.AnalyticsScreen
+import fr.leboncoin.core.analytics.AnalyticsTracker
+import fr.leboncoin.core.analytics.NoOpAnalyticsTracker
 import fr.leboncoin.domain.usecase.GetAlbum
 import fr.leboncoin.domain.usecase.SetFavorite
 import kotlinx.coroutines.CancellationException
@@ -21,12 +25,22 @@ class DetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     getAlbum: GetAlbum,
     private val setFavoriteUseCase: SetFavorite,
+    private val analyticsTracker: AnalyticsTracker = NoOpAnalyticsTracker,
 ) : ViewModel() {
 
     private val albumId = savedStateHandle.get<Int>(ALBUM_ID_ARGUMENT)
     private val favoriteError = MutableStateFlow(false)
 
     private val album = albumId?.let { id -> getAlbum(id) } ?: flowOf(null)
+
+    init {
+        analyticsTracker.track(
+            AnalyticsEvent.ScreenView(
+                screen = AnalyticsScreen.ALBUM_DETAIL,
+                albumId = albumId,
+            ),
+        )
+    }
 
     val uiState: StateFlow<DetailUiState> =
         combine(album, favoriteError) { album, favoriteError ->
@@ -51,6 +65,12 @@ class DetailViewModel @Inject constructor(
             try {
                 setFavoriteUseCase(albumId, isFavorite)
                 favoriteError.value = false
+                analyticsTracker.track(
+                    AnalyticsEvent.FavoriteToggled(
+                        albumId = albumId,
+                        isFavorite = isFavorite,
+                    ),
+                )
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {

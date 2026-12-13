@@ -26,6 +26,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -76,7 +78,10 @@ fun AlbumsScreen(
                 isRefreshing = state.isRefreshing,
                 isStale = state.isStale,
                 onRefresh = viewModel::refresh,
-                onAlbumClick = onAlbumClick,
+                onAlbumClick = { albumId ->
+                    viewModel.onAlbumSelected(albumId)
+                    onAlbumClick(albumId)
+                },
                 onFavoriteChange = viewModel::setFavorite,
                 modifier = contentModifier,
             )
@@ -144,11 +149,14 @@ private fun StaleBanner(modifier: Modifier = Modifier) {
 
 @Composable
 private fun LoadingContent(modifier: Modifier = Modifier) {
+    val loadingDescription = stringResource(R.string.albums_loading_description)
     Box(
         modifier = modifier,
         contentAlignment = Alignment.Center,
     ) {
-        CircularProgressIndicator()
+        CircularProgressIndicator(
+            modifier = Modifier.semantics { contentDescription = loadingDescription },
+        )
     }
 }
 
@@ -170,11 +178,19 @@ private fun EmptyContent(
                 .padding(24.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = stringResource(R.string.albums_empty_message),
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = stringResource(R.string.albums_empty_message),
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center,
+                )
+                if (!isRefreshing) {
+                    Spacer(Modifier.height(16.dp))
+                    Button(onClick = onRefresh) {
+                        Text(text = stringResource(R.string.action_retry))
+                    }
+                }
+            }
         }
     }
 }

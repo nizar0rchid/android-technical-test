@@ -1,21 +1,38 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
+# App-level R8/ProGuard rules for the release build.
 #
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Library modules ship their own consumer rules, which are applied on top of
+# this file. Verified against the published AARs for this project:
+#   - Hilt (hilt-android): ships keeps for @EntryPoint types, whose reflective
+#     cast in EntryPoints.get() must survive. The generated components and
+#     Hilt_MainActivity superclass are referenced directly by generated code
+#     and by the Application/Activity entry points declared here.
+#   - Room (room-runtime): ships `-keep class * extends RoomDatabase`, which
+#     preserves the generated AlbumDatabase_Impl discovered by name
+#     convention. Entity/row keeps live in :data's consumer-rules.pro.
+#   - Spark: ships a consumer rules file documenting that no keeps are
+#     required; Spark components are Compose APIs referenced from call sites,
+#     so R8 keeps the reachable ones. A blanket keep would defeat shrinking.
+#   - Coil: requires no ProGuard rules (per Coil docs); image loaders are
+#     built through Coil's own builder/singleton code paths, not reflection
+#     from app code.
+#
+# This file therefore adds only the keeps for mechanisms app/library code in
+# this project controls directly:
+#
+# --- kotlinx.serialization (defense in depth alongside :data consumer rules)
+-dontnote kotlinx.serialization.**
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# --- Retrofit -------------------------------------------------------------------
+# Generic signatures are needed to resolve suspend return types such as
+# List<AlbumDto> when Retrofit creates the service implementation.
+-keepattributes Signature, InnerClasses, EnclosingMethod
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# --- Spark icons ------------------------------------------------------------------
+# Icon accessors are the design system's entry points used by :core and the
+# feature screens; keep the holder so icon references survive shrinking.
+-keep class com.adevinta.spark.icons.SparkIcons { *; }
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# --- Coil ---------------------------------------------------------------------------
+# Coil's singleton image loader is the Compose components' default loader.
+-keep class coil3.SingletonImageLoader { *; }
+-dontnote coil3.**

@@ -3,6 +3,10 @@ package fr.leboncoin.feature.albums
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import fr.leboncoin.core.analytics.AnalyticsEvent
+import fr.leboncoin.core.analytics.AnalyticsScreen
+import fr.leboncoin.core.analytics.AnalyticsTracker
+import fr.leboncoin.core.analytics.NoOpAnalyticsTracker
 import fr.leboncoin.domain.model.Album
 import fr.leboncoin.domain.model.RefreshResult
 import fr.leboncoin.domain.usecase.ObserveAlbums
@@ -24,6 +28,7 @@ class AlbumsViewModel @Inject constructor(
     observeAlbums: ObserveAlbums,
     private val refreshAlbums: RefreshAlbums,
     private val setFavoriteUseCase: SetFavorite,
+    private val analyticsTracker: AnalyticsTracker = NoOpAnalyticsTracker,
 ) : ViewModel() {
 
     private val refreshState = MutableStateFlow(RefreshState())
@@ -40,6 +45,7 @@ class AlbumsViewModel @Inject constructor(
         )
 
     init {
+        analyticsTracker.track(AnalyticsEvent.ScreenView(AnalyticsScreen.ALBUM_LIST))
         refresh()
     }
 
@@ -60,11 +66,21 @@ class AlbumsViewModel @Inject constructor(
         }
     }
 
+    fun onAlbumSelected(albumId: Int) {
+        analyticsTracker.track(AnalyticsEvent.AlbumSelected(albumId))
+    }
+
     fun setFavorite(albumId: Int, isFavorite: Boolean) {
         viewModelScope.launch {
             try {
                 setFavoriteUseCase(albumId, isFavorite)
                 favoriteError.value = false
+                analyticsTracker.track(
+                    AnalyticsEvent.FavoriteToggled(
+                        albumId = albumId,
+                        isFavorite = isFavorite,
+                    ),
+                )
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {

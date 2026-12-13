@@ -6,7 +6,7 @@ This Android app displays a remotely published **Catalog** of **Albums**. Users 
 
 The implementation is deliberately small but shaped like a production app: explicit module boundaries, inversion of dependencies, a single UI state per screen, a testable data layer, and documented trade-offs.
 
-> **Implementation coverage.** The module graph, domain contract, Hilt graph, single-activity navigation, cache-first list, real cache-backed detail screen, favorite controls in list and detail, Room catalog/favorites tables, **Stale** content, pull-to-refresh, and JVM tests are implemented. Analytics and release hardening are deferred. Pending behavior is called out where it matters rather than implied to be complete.
+> **Implementation coverage.** The module graph, domain contract, Hilt graph, single-activity navigation, cache-first list, real cache-backed detail screen, favorite controls in list and detail, Room catalog/favorites tables, **Stale** content, pull-to-refresh, interface-backed analytics (debug-only implementation), R8/release shrinking, and JVM tests are implemented. Pending behavior is called out where it matters rather than implied to be complete.
 
 ## Module structure
 
@@ -23,10 +23,10 @@ The implementation is deliberately small but shaped like a production app: expli
 | --- | --- | --- |
 | `:domain` | Pure business vocabulary and contracts | `Album`, `AlbumRepository` port, use cases, refresh result |
 | `:data` | Adapters to the outside world | Retrofit `AlbumApiService`, DTOs, mappers, Room albums/favorites tables and DAOs, cache-first repository, Hilt data bindings |
-| `:core` | Shared UI primitives used by more than one feature | `FavoriteToggleButton`, `FavoriteErrorEffect`, shared favorite strings/resources; depends on the Spark design system for the toggle |
+| `:core` | Shared UI primitives and cross-cutting contracts | `FavoriteToggleButton`, `FavoriteErrorEffect`, shared favorite strings/resources, and the `AnalyticsTracker` port with typed events; depends on the Spark design system for the toggle |
 | `:feature:albums` | List presentation | List screen, `AlbumsViewModel`, list UI state, list item composable with favorite toggle, stale/refresh states, pull-to-refresh, favorite-error snackbar |
 | `:feature:detail` | Detail presentation | Detail screen, `DetailViewModel`, detail UI state; cache-only observation by Album ID, Loading/Content/NotFound, favorite toggle with error state, full-size image with failure fallback |
-| `:app` | Composition root | `Application`, single `MainActivity`, `NavHost`, Hilt aggregation, analytics implementation (pending), Coil image loader |
+| `:app` | Composition root | `Application`, single `MainActivity`, `NavHost`, Hilt aggregation, debug-only analytics implementation binding, Coil image loader, release shrinking configuration |
 
 Package layout:
 
@@ -197,7 +197,7 @@ UI models contain only display-ready fields. DTOs and Room entities never reach 
 | Images | Coil 3 | Glide, Picasso | Compose-first API, memory/disk caching, existing dependency |
 | Tests | JUnit4, coroutines-test, Turbine, Robolectric | MockK, instrumentation-first | Fast JVM feedback; fakes keep tests readable; Robolectric exercises real Room without an emulator |
 | Debug tooling | LeakCanary | Manual leak checks | Already present and useful while replacing Activity-held analytics |
-| Release hardening | R8 + resource shrinking (pending) | No shrinking; baseline profiles now | Smaller artifact and obfuscation; baseline profiles need device measurement and are deferred |
+| Release hardening | R8 + resource shrinking | No shrinking; baseline profiles now | Smaller artifact and obfuscation with verified keeps (see `app/proguard-rules.pro` and `:data` consumer rules); baseline profiles need device measurement and are deferred |
 
 ## Testing strategy
 
@@ -208,6 +208,7 @@ UI models contain only display-ready fields. DTOs and Room entities never reach 
 | Repository/data | JVM tests with a fake `AlbumApiService` and real in-memory Room | Existing service interface + Room |
 | DAO | Exercised through repository tests | Real Room, no DAO-only mocks |
 | Cross-screen consistency | JVM test driving list and detail ViewModels over one shared fake repository | `AlbumRepository` port |
+| Analytics | JVM tests with a fake tracker at the ViewModel seam; impl tests for debug-only logging | `AnalyticsTracker` port |
 | Compose UI | Not automated in this iteration | Manual smoke + roadmap |
 
 The two seams are intentional. The fake repository proves screen behavior without Android; the fake API plus real Room proves mapping, reconciliation, favorite survival, and stale/error branches. MockK is not used because hand-written fakes make the contract explicit and the tests easier to defend.
@@ -218,14 +219,14 @@ The two seams are intentional. The fake repository proves screen behavior withou
 - Room queries run off the main thread; network and mapping run on `Dispatchers.IO`.
 - Coil requests the thumbnail size rather than the full image for list rows, with memory and disk caching.
 - The payload is about 1 MB; a full snapshot refresh is acceptable. Paging is deferred with an explicit trigger (roughly >10k rows or a visibly slow first load).
-- Release hardening is pending: R8 and resource shrinking are not enabled yet, so the release variant is currently unminified. The keep rules must be verified when shrinking is turned on.
+- Release builds enable R8 minification and resource shrinking. Reflection-dependent types (kotlinx.serialization DTOs/serializers, Room entities and the generated database, the Retrofit service) are kept via `:data` consumer rules and app rules, verified in the R8 mapping/seeds output; Hilt/Room/Spark/Coil ship their own consumer rules or need none beyond reachable call sites (see `app/proguard-rules.pro`).
 - HTTP logging is enabled only in debug builds.
 
 ## Security and privacy
 
 - The app reads public, read-only data over HTTPS; there are no credentials or tokens.
 - No personal data is stored; the **Favorites** table contains only **Album IDs** and timestamps.
-- Analytics is not implemented yet; the starting Activity-retaining helper was removed rather than carried forward.
+- Analytics events (screen views, album selection, successful favorite toggles) go through the `:core` `AnalyticsTracker` port. The `:app` implementation only logs in debug builds: it holds no Activity/Context and persists nothing. No real analytics backend is bound in this iteration (roadmap), and failed favorite writes are not tracked as successful toggles.
 - Only the launcher Activity is exported. The removed `DetailsActivity` had a second exported launcher entry.
 - Release logs are quiet; debug logs are not shipped.
 
@@ -241,7 +242,7 @@ The two seams are intentional. The fake repository proves screen behavior withou
 | One `StateFlow` per screen | `SharedFlow` for events, multiple state streams | Replay after rotation, atomic UI state, no lost errors |
 | Hilt over manual DI | Koin, manual factories | Compile-time validation, scoped ViewModels, standard Android integration |
 | JVM-only automated tests | Instrumentation/Compose tests | Fast, deterministic feedback within the timebox; gaps are explicit in the roadmap |
-| R8 before release, baseline profiles later | No shrinking, baseline profiles now | Meaningful size/obfuscation win without device lab setup; shrinking rules are verified during release hardening |
+| R8 before release, baseline profiles later | No shrinking, baseline profiles now | Meaningful size/obfuscation win without device lab setup; keeps verified against each library's shipped consumer rules plus this project's reflection-dependent types |
 | No paging this iteration | Paging 3 immediately | 5000 simple rows do not justify the added complexity; explicit growth trigger recorded |
 | Keep "Album" vocabulary | Rename to Photo/Track | Product language and assignment use Album; the misleading "Track" chip is removed |
 
@@ -276,7 +277,8 @@ The two seams are intentional. The fake repository proves screen behavior withou
 - No favorites-only screen/filter; toggles exist in list and detail, and a favorites-only browse view remains a roadmap item.
 - English-only resources; French localization and RTL are planned.
 - No baseline profiles, Macrobenchmark, or CI pipeline yet.
-- R8 and resource shrinking are not enabled yet; keep rules for Hilt, Room, Retrofit, kotlinx.serialization, Spark, and Coil must be verified when they are.
+- Analytics is debug-logging only; binding a real provider (and crash reporting) remains a roadmap item behind the same seam.
+- The shrunk release artifact's runtime behavior is covered by manual smoke testing rather than an automated shrunk-build test.
 - The **Catalog Source** is a full 1 MB snapshot; if it grows substantially or gains server-side filtering, the refresh and paging design must be revisited.
 - Robolectric may download Android runtime artifacts on the first test run; subsequent runs are offline-capable.
 - The release artifact still needs a signing/release pipeline before distribution.

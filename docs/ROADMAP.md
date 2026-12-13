@@ -56,7 +56,7 @@ This delivery is intentionally scoped. Complexity is added when a trigger is met
 
 **What**: Bind the analytics contract to a real provider and add crash reporting behind the same app-level seam.
 
-**Why now**: Analytics is not implemented yet. The analytics slice will define the core contract, event names, and fake implementation, after which swapping in a real binding is small.
+**Why now**: The core `AnalyticsTracker` contract, typed events, and debug-only app implementation exist and are fake-tested; swapping in a real binding behind the same seam is small.
 
 **Done when**: Events appear in the provider with no PII, and release crashes are grouped.
 

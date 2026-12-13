@@ -1,6 +1,10 @@
 package fr.leboncoin.feature.albums
 
 import app.cash.turbine.test
+import fr.leboncoin.core.analytics.AnalyticsEvent
+import fr.leboncoin.core.analytics.AnalyticsScreen
+import fr.leboncoin.core.analytics.AnalyticsTracker
+import fr.leboncoin.core.analytics.NoOpAnalyticsTracker
 import fr.leboncoin.domain.model.RefreshResult
 import fr.leboncoin.domain.usecase.ObserveAlbums
 import fr.leboncoin.domain.usecase.RefreshAlbums
@@ -308,10 +312,76 @@ class AlbumsViewModelTest {
         }
     }
 
-    private fun viewModel(repository: FakeAlbumRepository): AlbumsViewModel =
+    @Test
+    fun `tracks the album list screen view on creation`() = runTest {
+        val tracker = FakeAnalyticsTracker()
+        viewModel(FakeAlbumRepository(listOf(album(1))), tracker)
+
+        assertEquals(
+            listOf(AnalyticsEvent.ScreenView(AnalyticsScreen.ALBUM_LIST)),
+            tracker.events,
+        )
+    }
+
+    @Test
+    fun `tracks album selection`() = runTest {
+        val tracker = FakeAnalyticsTracker()
+        val viewModel = viewModel(FakeAlbumRepository(listOf(album(1))), tracker)
+
+        viewModel.onAlbumSelected(1)
+
+        assertEquals(
+            AnalyticsEvent.AlbumSelected(albumId = 1),
+            tracker.events.last(),
+        )
+    }
+
+    @Test
+    fun `tracks a successful favorite toggle`() = runTest {
+        val album = album(1)
+        val tracker = FakeAnalyticsTracker()
+        val viewModel = viewModel(FakeAlbumRepository(listOf(album)), tracker)
+        advanceUntilIdle()
+
+        viewModel.setFavorite(album.id, isFavorite = true)
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf(
+                AnalyticsEvent.ScreenView(AnalyticsScreen.ALBUM_LIST),
+                AnalyticsEvent.FavoriteToggled(albumId = album.id, isFavorite = true),
+            ),
+            tracker.events,
+        )
+    }
+
+    @Test
+    fun `does not track a failed favorite toggle as a successful toggle`() = runTest {
+        val album = album(1)
+        val repository = FakeAlbumRepository(listOf(album)).apply {
+            favoriteWriteError = IOException("database unavailable")
+        }
+        val tracker = FakeAnalyticsTracker()
+        val viewModel = viewModel(repository, tracker)
+        advanceUntilIdle()
+
+        viewModel.setFavorite(album.id, isFavorite = true)
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf(AnalyticsEvent.ScreenView(AnalyticsScreen.ALBUM_LIST)),
+            tracker.events,
+        )
+    }
+
+    private fun viewModel(
+        repository: FakeAlbumRepository,
+        analyticsTracker: AnalyticsTracker = NoOpAnalyticsTracker,
+    ): AlbumsViewModel =
         AlbumsViewModel(
             observeAlbums = ObserveAlbums(repository),
             refreshAlbums = RefreshAlbums(repository),
             setFavoriteUseCase = SetFavorite(repository),
+            analyticsTracker = analyticsTracker,
         )
 }

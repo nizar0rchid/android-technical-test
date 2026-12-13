@@ -1,14 +1,18 @@
 package fr.leboncoin.feature.albums.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -17,7 +21,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
+import coil3.compose.SubcomposeAsyncImage
 import com.adevinta.spark.ExperimentalSparkApi
 import com.adevinta.spark.SparkTheme
 import com.adevinta.spark.components.card.Card
@@ -42,7 +46,7 @@ fun AlbumItem(
         onClick = { onAlbumClick(album.id) },
     ) {
         Row {
-            AsyncImage(
+            SubcomposeAsyncImage(
                 model = album.thumbnailUrl,
                 contentDescription = stringResource(
                     R.string.album_thumbnail_description,
@@ -52,6 +56,14 @@ fun AlbumItem(
                     .fillMaxHeight()
                     .aspectRatio(1f),
                 contentScale = ContentScale.Crop,
+                error = {
+                    // A failed thumbnail keeps the row layout (and its text/actions) usable.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                    )
+                },
             )
 
             Column(
