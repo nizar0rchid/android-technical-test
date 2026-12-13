@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -33,7 +34,7 @@ class AlbumRepositoryImpl @Inject constructor(
             .map { row -> row?.toDomain() }
             .flowOn(Dispatchers.IO)
 
-    override suspend fun refresh(): RefreshResult =
+    override suspend fun refresh(): RefreshResult = withContext(Dispatchers.IO) {
         try {
             val remoteAlbums = apiService.getAlbums()
             database.withTransaction {
@@ -55,6 +56,7 @@ class AlbumRepositoryImpl @Inject constructor(
         } catch (_: Exception) {
             RefreshResult.Failure
         }
+    }
 
     override suspend fun setFavorite(albumId: Int, isFavorite: Boolean) {
         database.withTransaction {
