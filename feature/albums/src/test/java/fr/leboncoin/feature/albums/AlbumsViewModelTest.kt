@@ -107,6 +107,42 @@ class AlbumsViewModelTest {
     }
 
     @Test
+    fun `keeps cached content stale while retrying after a failed refresh`() = runTest {
+        val albums = listOf(album(1))
+        val repository = FakeAlbumRepository(albums).apply {
+            refreshResult = RefreshResult.Failure
+        }
+        val viewModel = viewModel(repository)
+        advanceUntilIdle()
+
+        viewModel.uiState.test {
+            assertEquals(AlbumsUiState.Loading, awaitItem())
+            assertEquals(
+                AlbumsUiState.Content(albums, isStale = true),
+                awaitItem(),
+            )
+
+            val gate = CompletableDeferred<Unit>()
+            repository.refreshGate = gate
+            repository.refreshResult = RefreshResult.Success
+            viewModel.refresh()
+
+            assertEquals(
+                AlbumsUiState.Content(
+                    albums = albums,
+                    isRefreshing = true,
+                    isStale = true,
+                ),
+                awaitItem(),
+            )
+
+            gate.complete(Unit)
+            assertEquals(AlbumsUiState.Content(albums), awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `empty catalog can be refreshed without becoming loading`() = runTest {
         val repository = FakeAlbumRepository()
         val viewModel = viewModel(repository)

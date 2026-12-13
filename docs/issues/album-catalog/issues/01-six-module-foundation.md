@@ -10,11 +10,15 @@ Delete the non-compiling skeleton ViewModel test and replace it with domain use-
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] All six modules resolve from Gradle settings and have the intended compile dependencies.
-- [ ] `:domain` has no Android, Retrofit, Room, or Compose dependency.
-- [ ] `Album`, `AlbumRepository`, `ObserveAlbums`, `GetAlbum`, `RefreshAlbums`, `SetFavorite`, and the refresh result are defined in domain vocabulary.
-- [ ] Domain use-case tests use a hand-written fake repository and pass with virtual time where needed.
-- [ ] The previous non-compiling skeleton test is gone.
-- [ ] `:app:assembleDebug` and `testDebugUnitTest` are green; no user-visible behavior changes.
+- [x] All six modules resolve from Gradle settings and have the intended compile dependencies.
+- [x] `:domain` has no Android, Retrofit, Room, or Compose dependency.
+- [x] `Album`, `AlbumRepository`, `ObserveAlbums`, `GetAlbum`, `RefreshAlbums`, `SetFavorite`, and the refresh result are defined in domain vocabulary.
+- [x] Domain use-case tests use a hand-written fake repository and pass with virtual time where needed.
+- [x] The previous non-compiling skeleton test is gone.
+- [x] `:app:assembleDebug` and `testDebugUnitTest` are green; no user-visible behavior changes.
+
+## Comments
+
+Resolved in `3294bc8`, merged into `album-catalog` at `61639d0`.

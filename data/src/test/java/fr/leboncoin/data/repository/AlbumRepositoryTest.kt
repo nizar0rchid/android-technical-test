@@ -75,6 +75,23 @@ class AlbumRepositoryTest {
     }
 
     @Test
+    fun `observeAlbums emits cached content without waiting for a refresh`() = runTest {
+        api.albums = listOf(dto(id = 1), dto(id = 2))
+        repository.refresh()
+
+        api.failure = IOException("offline")
+        val restartedRepository = AlbumRepositoryImpl(
+            apiService = api,
+            database = database,
+        )
+
+        assertEquals(
+            listOf(album(id = 1), album(id = 2)),
+            restartedRepository.observeAlbums().first(),
+        )
+    }
+
+    @Test
     fun `failed refresh keeps cached albums available to a new repository instance`() = runTest {
         api.albums = listOf(dto(id = 1), dto(id = 2))
         repository.refresh()

@@ -152,9 +152,11 @@ There is no TTL and no scheduled background sync. Refresh runs on launch and on 
 The list contract:
 
 - `Loading`
-- `Empty`
+- `Empty(isRefreshing)`
 - `Content(albums, isRefreshing, isStale)`
 - `Error`
+
+`Loading` is only the first load with no content. An empty successful snapshot stays `Empty` while a pull-to-refresh runs, showing the refresh indicator instead of falling back to `Loading`. Cached `Content` keeps `isStale = true` during a retry after a failed refresh; the flag clears only when a refresh succeeds.
 
 The detail contract:
 

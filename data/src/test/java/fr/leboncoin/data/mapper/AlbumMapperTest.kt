@@ -50,7 +50,7 @@ class AlbumMapperTest {
                 thumbnailUrl = "https://example.com/albums/7-thumbnail.jpg",
                 isFavorite = true,
             ),
-            AlbumWithFavorite(album = entity, favoriteAlbumId = 7).toDomain(),
+            AlbumWithFavorite(album = entity, isFavorite = true).toDomain(),
         )
         assertEquals(
             Album(
@@ -61,7 +61,7 @@ class AlbumMapperTest {
                 thumbnailUrl = "https://example.com/albums/7-thumbnail.jpg",
                 isFavorite = false,
             ),
-            AlbumWithFavorite(album = entity, favoriteAlbumId = null).toDomain(),
+            AlbumWithFavorite(album = entity, isFavorite = false).toDomain(),
         )
     }
 }

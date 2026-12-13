@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -22,17 +23,12 @@ class AlbumsViewModel @Inject constructor(
     private val refreshAlbums: RefreshAlbums,
 ) : ViewModel() {
 
-    private val refreshStatus = MutableStateFlow(RefreshStatus.Idle)
-    private val hasSuccessfulRefresh = MutableStateFlow(false)
+    private val refreshState = MutableStateFlow(RefreshState())
     private var refreshJob: Job? = null
 
     val uiState: StateFlow<AlbumsUiState> =
-        combine(
-            observeAlbums(),
-            refreshStatus,
-            hasSuccessfulRefresh,
-        ) { albums, status, successfulRefresh ->
-            resolveState(albums, status, successfulRefresh)
+        combine(observeAlbums(), refreshState) { albums, refresh ->
+            resolveState(albums, refresh)
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(SUBSCRIPTION_TIMEOUT_MILLIS),
@@ -46,32 +42,41 @@ class AlbumsViewModel @Inject constructor(
     fun refresh() {
         if (refreshJob?.isActive == true) return
         refreshJob = viewModelScope.launch {
-            refreshStatus.value = RefreshStatus.Refreshing
+            refreshState.update { current -> current.copy(status = RefreshStatus.Refreshing) }
+
             val result = refreshAlbums()
-            hasSuccessfulRefresh.value = result == RefreshResult.Success
-            refreshStatus.value = when (result) {
-                RefreshResult.Success -> RefreshStatus.Success
-                RefreshResult.Failure -> RefreshStatus.Failure
+            val succeeded = result == RefreshResult.Success
+            refreshState.update { current ->
+                current.copy(
+                    status = if (succeeded) RefreshStatus.Success else RefreshStatus.Failure,
+                    lastSucceeded = succeeded,
+                    isStale = !succeeded,
+                )
             }
         }
     }
 
     private fun resolveState(
         albums: List<Album>,
-        status: RefreshStatus,
-        successfulRefresh: Boolean,
+        refresh: RefreshState,
     ): AlbumsUiState = when {
         albums.isNotEmpty() -> AlbumsUiState.Content(
             albums = albums,
-            isRefreshing = status == RefreshStatus.Refreshing,
-            isStale = status == RefreshStatus.Failure,
+            isRefreshing = refresh.status == RefreshStatus.Refreshing,
+            isStale = refresh.isStale,
         )
-        status == RefreshStatus.Failure -> AlbumsUiState.Error
-        status == RefreshStatus.Success -> AlbumsUiState.Empty()
-        status == RefreshStatus.Refreshing && successfulRefresh ->
+        refresh.status == RefreshStatus.Failure -> AlbumsUiState.Error
+        refresh.status == RefreshStatus.Success -> AlbumsUiState.Empty()
+        refresh.status == RefreshStatus.Refreshing && refresh.lastSucceeded ->
             AlbumsUiState.Empty(isRefreshing = true)
         else -> AlbumsUiState.Loading
     }
+
+    private data class RefreshState(
+        val status: RefreshStatus = RefreshStatus.Idle,
+        val lastSucceeded: Boolean = false,
+        val isStale: Boolean = false,
+    )
 
     private enum class RefreshStatus {
         Idle,

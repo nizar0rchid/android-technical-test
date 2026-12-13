@@ -10,7 +10,9 @@ import fr.leboncoin.domain.model.Album
 import fr.leboncoin.domain.model.RefreshResult
 import fr.leboncoin.domain.repository.AlbumRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -22,12 +24,14 @@ class AlbumRepositoryImpl @Inject constructor(
 ) : AlbumRepository {
 
     override fun observeAlbums(): Flow<List<Album>> =
-        database.albumDao().observeAlbums().map { rows ->
-            rows.map { row -> row.toDomain() }
-        }
+        database.albumDao().observeAlbums()
+            .map { rows -> rows.map { row -> row.toDomain() } }
+            .flowOn(Dispatchers.IO)
 
     override fun observeAlbum(albumId: Int): Flow<Album?> =
-        database.albumDao().observeAlbum(albumId).map { row -> row?.toDomain() }
+        database.albumDao().observeAlbum(albumId)
+            .map { row -> row?.toDomain() }
+            .flowOn(Dispatchers.IO)
 
     override suspend fun refresh(): RefreshResult =
         try {
@@ -60,7 +64,7 @@ class AlbumRepositoryImpl @Inject constructor(
                 database.favoriteDao().insert(
                     FavoriteEntity(
                         albumId = albumId,
-                        createdAt = System.currentTimeMillis(),
+                        favoritedAt = System.currentTimeMillis(),
                     ),
                 )
             } else {

@@ -10,12 +10,16 @@ Replace `PhotoApp`/manual dependency containers/`Logger`/factory with Hilt. Remo
 
 **Blocked by:** 01 (six-module foundation and domain contract)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The list is rendered by `:feature:albums` using domain use cases, not DTOs or data classes.
-- [ ] Hilt is the only DI mechanism; manual containers, global logger, and unchecked factory are removed.
-- [ ] Loading, Content, Empty, and Error are observable; a failed request never produces a silent blank screen.
-- [ ] The app has exactly one launcher Activity and a working list-to-detail navigation shell carrying the album id.
-- [ ] The list item shows album grouping and item identity without a "Track" label; caller modifiers are consumed once.
-- [ ] Network logging is enabled only in debug; the fake image User-Agent is gone.
-- [ ] ViewModel behavior tests use a fake repository and cover success, empty, and failure; `testDebugUnitTest` is green.
+- [x] The list is rendered by `:feature:albums` using domain use cases, not DTOs or data classes.
+- [x] Hilt is the only DI mechanism; manual containers, global logger, and unchecked factory are removed.
+- [x] Loading, Content, Empty, and Error are observable; a failed request never produces a silent blank screen.
+- [x] The app has exactly one launcher Activity and a working list-to-detail navigation shell carrying the album id.
+- [x] The list item shows album grouping and item identity without a "Track" label; caller modifiers are consumed once.
+- [x] Network logging is enabled only in debug; the fake image User-Agent is gone.
+- [x] ViewModel behavior tests use a fake repository and cover success, empty, and failure; `testDebugUnitTest` is green.
+
+## Comments
+
+Resolved in `dc18f57`, merged into `album-catalog` at `00eadcb`.

@@ -12,7 +12,7 @@ interface AlbumDao {
 
     @Query(
         """
-        SELECT albums.*, favorites.album_id AS favorite_album_id
+        SELECT albums.*, favorites.album_id IS NOT NULL AS is_favorite
         FROM albums
         LEFT JOIN favorites ON favorites.album_id = albums.id
         ORDER BY albums.id
@@ -22,7 +22,7 @@ interface AlbumDao {
 
     @Query(
         """
-        SELECT albums.*, favorites.album_id AS favorite_album_id
+        SELECT albums.*, favorites.album_id IS NOT NULL AS is_favorite
         FROM albums
         LEFT JOIN favorites ON favorites.album_id = albums.id
         WHERE albums.id = :albumId

@@ -9,6 +9,6 @@ data class FavoriteEntity(
     @PrimaryKey
     @ColumnInfo(name = "album_id")
     val albumId: Int,
-    @ColumnInfo(name = "created_at")
-    val createdAt: Long,
+    @ColumnInfo(name = "favorited_at")
+    val favoritedAt: Long,
 )

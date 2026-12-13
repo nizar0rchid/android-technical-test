@@ -12,12 +12,16 @@ Write data tests through the repository seam using a fake `AlbumApiService` and 
 
 **Blocked by:** 02 (list screen through Clean layers with Hilt)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Room has albums and favorites tables; reads join them and expose a reactive domain stream.
-- [ ] Launch shows cached albums immediately and starts exactly one refresh; rotation does not duplicate it.
-- [ ] Pull-to-refresh and retry use the same idempotent refresh path.
-- [ ] Refresh upserts the snapshot, prunes absent non-favorites, and retains favorited rows.
-- [ ] Failed refresh leaves the cache intact; cache + failure shows stale content, no cache + failure shows retryable error, empty success shows Empty.
-- [ ] `SetFavorite` persists idempotently and survives refresh.
-- [ ] Repository tests use a fake API and real in-memory Room; ViewModel tests cover stale/error/retry; `testDebugUnitTest` is green.
+- [x] Room has albums and favorites tables; reads join them and expose a reactive domain stream.
+- [x] Launch shows cached albums immediately and starts exactly one refresh; rotation does not duplicate it.
+- [x] Pull-to-refresh and retry use the same idempotent refresh path.
+- [x] Refresh upserts the snapshot, prunes absent non-favorites, and retains favorited rows.
+- [x] Failed refresh leaves the cache intact; cache + failure shows stale content, no cache + failure shows retryable error, empty success shows Empty.
+- [x] `SetFavorite` persists idempotently and survives refresh.
+- [x] Repository tests use a fake API and real in-memory Room; ViewModel tests cover stale/error/retry; `testDebugUnitTest` is green.
+
+## Comments
+
+Resolved in `b7e9831`; code-review fixes add stale-during-retry coverage and keep mapping off Main. Result: 28 JVM tests green, `:app:assembleDebug` green.

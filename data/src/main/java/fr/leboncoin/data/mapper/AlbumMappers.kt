@@ -19,5 +19,5 @@ fun AlbumWithFavorite.toDomain(): Album = Album(
     title = album.title,
     url = album.url,
     thumbnailUrl = album.thumbnailUrl,
-    isFavorite = favoriteAlbumId != null,
+    isFavorite = isFavorite,
 )
