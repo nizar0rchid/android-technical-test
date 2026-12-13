@@ -161,6 +161,8 @@ UI models contain only display-ready fields. DTOs and Room entities never reach 
 - The selected **Album ID** is in the navigation back stack and therefore in `SavedStateHandle`; no album object is passed through an Intent.
 - No `GlobalScope`, no application-held Activity, and no static mutable state are used for screen loading.
 
+<a id="libraries-and-rationale"></a>
+
 ## Libraries and rationale
 
 | Concern | Choice | Alternatives considered | Why |
@@ -189,6 +191,8 @@ UI models contain only display-ready fields. DTOs and Room entities never reach 
 | Compose UI | Not automated in this delivery | Manual smoke + roadmap |
 
 The two seams are intentional (51 JVM tests in total). The fake repository proves screen behavior without Android; the fake API plus real Room proves mapping, reconciliation, favorite survival, and stale/error branches. MockK is not used because hand-written fakes make the contract explicit and the tests easier to defend.
+
+<a id="performance"></a>
 
 ## Performance
 
