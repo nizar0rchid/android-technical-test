@@ -157,7 +157,7 @@ export PATH="$JAVA_HOME/bin:$PATH"
 :domain ──> no project modules
 ```
 
-`:domain` is pure Kotlin; `:data` owns Retrofit, Room, mappers, and the repository adapter; features never see DTOs, Room entities, or Retrofit services; `:app` is the composition root. `:data` contains `local/`, `mapper/`, `network/`, `repository/`, and `di/`; `:feature:albums` and `:feature:detail` each contain their state, ViewModel, and `ui/`; the `:app` NavHost hosts the real detail route from `:feature:detail`; `:core` owns the shared favorite toggle and favorite-error snackbar effect used by both feature screens.
+`:domain` is pure Kotlin; `:data` owns Retrofit, Room, mappers, and the repository adapter; features never see DTOs, Room entities, or Retrofit services; `:app` is the composition root. `:data` contains `local/`, `mapper/`, `network/`, `repository/`, and `di/`; `:feature:albums` and `:feature:detail` each contain their state, ViewModel, and `ui/`; the `:app` NavHost hosts the real detail route from `:feature:detail`; `:core` owns the shared favorite toggle, the favorite-error snackbar effect used by both feature screens, and the `AnalyticsTracker` contract (implemented in `:app`, debug-only logging).
 
 ### Documentation
 

@@ -186,7 +186,7 @@ UI models contain only display-ready fields. DTOs and Room entities never reach 
 | DAO | Exercised through repository tests | Real Room, no DAO-only mocks |
 | Cross-screen consistency | JVM test driving list and detail ViewModels over one shared fake repository | `AlbumRepository` port |
 | Analytics | JVM tests with a fake tracker at the ViewModel seam; impl tests for debug-only logging | `AnalyticsTracker` port |
-| Compose UI | Not automated in this iteration | Manual smoke + roadmap |
+| Compose UI | Not automated in this delivery | Manual smoke + roadmap |
 
 The two seams are intentional (51 JVM tests in total). The fake repository proves screen behavior without Android; the fake API plus real Room proves mapping, reconciliation, favorite survival, and stale/error branches. MockK is not used because hand-written fakes make the contract explicit and the tests easier to defend.
 
@@ -203,7 +203,7 @@ The two seams are intentional (51 JVM tests in total). The fake repository prove
 
 - The app reads public, read-only data over HTTPS; there are no credentials or tokens.
 - No personal data is stored; the **Favorites** table contains only **Album IDs** and timestamps.
-- Analytics events (screen views, album selection, successful favorite toggles) go through the `:core` `AnalyticsTracker` port. The `:app` implementation only logs in debug builds: it holds no Activity/Context and persists nothing. No real analytics backend is bound in this iteration (roadmap), and failed favorite writes are not tracked as successful toggles.
+- Analytics events (screen views, album selection, successful favorite toggles) go through the `:core` `AnalyticsTracker` port. The `:app` implementation only logs in debug builds: it holds no Activity/Context and persists nothing. No real analytics backend is bound in this delivery (roadmap), and failed favorite writes are not tracked as successful toggles.
 - Only the launcher Activity is exported. The removed `DetailsActivity` had a second exported launcher entry.
 - Release logs are quiet; debug logs are not shipped.
 
@@ -218,34 +218,10 @@ The two seams are intentional (51 JVM tests in total). The fake repository prove
 | Separate favorites table, no cascade | Boolean column on the album row, cascading delete | Favorites are user data and must survive snapshot replacement |
 | One `StateFlow` per screen | `SharedFlow` for events, multiple state streams | Replay after rotation, atomic UI state, no lost errors |
 | Hilt over manual DI | Koin, manual factories | Compile-time validation, scoped ViewModels, standard Android integration |
-| JVM-only automated tests | Instrumentation/Compose tests | Fast, deterministic feedback within the timebox; gaps are explicit in the roadmap |
+| JVM-only automated tests | Instrumentation/Compose tests | Fast, deterministic feedback without emulator flakiness; the gap is explicit in the roadmap |
 | R8 before release, baseline profiles later | No shrinking, baseline profiles now | Meaningful size/obfuscation win without device lab setup; keeps verified against each library's shipped consumer rules plus this project's reflection-dependent types |
-| No paging this iteration | Paging 3 immediately | 5000 simple rows do not justify the added complexity; explicit growth trigger recorded |
+| No paging in this delivery | Paging 3 immediately | 5000 simple rows do not justify the added complexity; explicit growth trigger recorded in the roadmap |
 | Keep "Album" vocabulary | Rename to Photo/Track | Product language and assignment use Album; the misleading "Track" chip is removed |
-
-## Interview defense
-
-**Why six modules?** They demonstrate and enforce the architectural boundaries the assignment evaluates: features cannot reach into DTOs or Room, the domain stays pure, and tests can target each layer. A two-module app would pass the build but not prove the boundary.
-
-**Why not one module?** A single module makes every dependency legal; package rules are only social conventions. The cost of six modules here is Gradle boilerplate, not distributed-system complexity.
-
-**Why Room instead of DataStore?** DataStore stores values, not a relational snapshot with joins and transactional replacement. The catalog/favorites model is naturally relational, and Room gives reactive reads and migrations.
-
-**Why a separate favorites table instead of a boolean column?** A boolean would be wiped or overwritten by the next remote snapshot. Favorites are user-owned and must survive refresh, remote disappearance, and pruning. The absence of a cascade is deliberate.
-
-**Why always refresh instead of a TTL?** Cache-first makes refresh non-blocking, so there is little UX cost to asking on launch. A TTL adds clock state and still cannot guarantee freshness; if the request fails, the UI already has a **Stale** state.
-
-**Why no Paging 3?** 5000 small rows are cheap for `LazyColumn`, and a full snapshot simplifies reconciliation. Paging would add a remote mediator and change the source-of-truth model. The roadmap defines the trigger for revisiting it.
-
-**Why single Activity?** It gives one back stack, one ViewModel store, and one window/theme configuration. The starting code's second `DetailsActivity` had a duplicate launcher entry and no data handoff, which is a symptom of Activity-per-screen drift.
-
-**Why Hilt rather than Koin or manual DI?** Hilt validates the graph at compile time and integrates with Android and ViewModels. Koin is pleasant but defers missing bindings to runtime; manual factories already caused an unchecked cast in the starting code.
-
-**Why only JVM tests?** The domain/repository/view-model seams cover the risky logic without emulator flakiness. Compose UI and navigation tests are valuable but were explicitly deferred; the gap is documented rather than hidden.
-
-**Why keep the name Album if the JSON is photos?** Album is the product and assignment vocabulary, and renaming would ripple through the API contract for no user benefit. The incorrect "Track #id" label is removed; "Album Grouping" and "Album ID" are kept distinct in the glossary.
-
-**Why use cases if they are thin?** They keep the presentation layer on a domain-only API and give a stable test seam. If a use case grows orchestration, it already has a home; if the app stays this small, the indirection cost is a few lines.
 
 ## Known limitations and risks
 
