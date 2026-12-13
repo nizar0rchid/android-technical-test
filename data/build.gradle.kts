@@ -41,31 +41,35 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
+}
 
-    dependencies {
-        implementation(project(":domain"))
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
 
-        implementation(libs.retrofit.core)
-        implementation(libs.retrofit.kotlin.serialization)
-        implementation(libs.okhttp.logging)
+dependencies {
+    implementation(project(":domain"))
 
-        implementation(libs.kotlin.serialization.json)
-        implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.retrofit.core)
+    implementation(libs.retrofit.kotlin.serialization)
+    implementation(libs.okhttp.logging)
 
-        implementation(libs.room.runtime)
-        implementation(libs.room.ktx)
-        ksp(libs.room.compiler)
+    implementation(libs.kotlin.serialization.json)
+    implementation(libs.kotlinx.coroutines.core)
 
-        implementation(libs.hilt.android)
-        ksp(libs.hilt.compiler)
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+    ksp(libs.room.compiler)
 
-        testImplementation(libs.junit)
-        testImplementation(libs.kotlinx.coroutines.test)
-        testImplementation(libs.turbine)
-        testImplementation(libs.robolectric)
-        testImplementation(libs.androidx.junit)
-        testImplementation(libs.androidx.test.core)
-        androidTestImplementation(libs.androidx.junit) // Useless dependency
-        androidTestImplementation(libs.androidx.espresso.core) // Useless dependency
-    }
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.turbine)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.junit)
+    testImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.espresso.core)
 }

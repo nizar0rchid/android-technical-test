@@ -6,7 +6,7 @@ This Android app displays a remotely published **Catalog** of **Albums**, lets p
 
 The implementation is deliberately small but shaped like a production app: explicit module boundaries, inversion of dependencies, a single UI state per screen, a testable data layer, and documented trade-offs.
 
-> **Delivery status (M1, `00eadcb`).** The module graph, domain contract, Hilt graph, single-activity navigation, list UI states, and JVM tests are implemented. The current data adapter is network-only and in-memory, so process death loses the list. Room, offline refresh, **Stale**, pull-to-refresh, detail, favorites UI, analytics, and R8 are scheduled for M2-M4. The sections below describe the target architecture; the milestone table records the current deviations.
+> **Delivery status (M2).** The module graph, domain contract, Hilt graph, single-activity navigation, cache-first list, Room catalog/favorites tables, **Stale** content, pull-to-refresh, and JVM tests are implemented. Detail is still a placeholder, favorite controls are not wired, and analytics/R8 are scheduled for M3-M4. The sections below describe the target architecture; the milestone table records the current deviations.
 
 ## Module structure
 
@@ -21,9 +21,9 @@ The implementation is deliberately small but shaped like a production app: expli
 | Module | Responsibility | Key contents |
 | --- | --- | --- |
 | `:domain` | Pure business vocabulary and contracts | `Album`, `AlbumRepository` port, use cases, refresh result |
-| `:data` | Adapters to the outside world | Retrofit `AlbumApiService`, DTOs, mappers, network repository (M1); Room entities/DAO/database (M2); Hilt data bindings |
+| `:data` | Adapters to the outside world | Retrofit `AlbumApiService`, DTOs, mappers, Room albums/favorites tables and DAOs, cache-first repository, Hilt data bindings |
 | `:core` | Shared UI and cross-cutting contracts | Spark theme/components (planned), common composables (planned), analytics contract (M4) |
-| `:feature:albums` | List presentation | List screen, `AlbumsViewModel`, list UI state, list item composable |
+| `:feature:albums` | List presentation | List screen, `AlbumsViewModel`, list UI state, list item composable, stale/refresh states, pull-to-refresh |
 | `:feature:detail` | Detail presentation | Detail screen, `DetailViewModel`, detail UI state (M3; currently a placeholder route in `:app`) |
 | `:app` | Composition root | `Application`, single `MainActivity`, `NavHost`, Hilt aggregation, analytics implementation (M4), Coil image loader |
 
@@ -42,11 +42,11 @@ This is enforced by Gradle dependencies, not by convention alone. See [ADR 0002]
 | Milestone | Scope | Status |
 | --- | --- | --- |
 | M1 | Six modules, domain contract, Hilt, single-activity navigation, list states, bug fixes, JVM tests | Complete (`00eadcb`) |
-| M2 | Room catalog cache, offline-first refresh, stale state, pull-to-refresh | Next |
-| M3 | Cache-backed detail, favorites in the list and detail | Planned |
+| M2 | Room catalog cache, offline-first refresh, stale state, pull-to-refresh | Complete |
+| M3 | Cache-backed detail, favorites in the list and detail | Next |
 | M4 | Analytics, accessibility polish, R8/release hardening, final docs | Planned |
 
-Current M1 deviation: `NetworkAlbumRepository` stores the snapshot in a `MutableStateFlow`; `AlbumsUiState` has no refreshing or stale fields; detail is a placeholder route in `:app`; and `setFavorite` is in-memory only. These are milestone boundaries, not the final design.
+Current M2 deviation: detail is a placeholder route in `:app`, favorite controls are only persisted through the repository and not exposed in the list/detail UI, and analytics/R8 are not implemented. These are milestone boundaries, not the final design.
 
 ## Patterns
 

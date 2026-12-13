@@ -23,11 +23,16 @@ class AlbumsViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val refreshStatus = MutableStateFlow(RefreshStatus.Idle)
+    private val hasSuccessfulRefresh = MutableStateFlow(false)
     private var refreshJob: Job? = null
 
     val uiState: StateFlow<AlbumsUiState> =
-        combine(observeAlbums(), refreshStatus) { albums, status ->
-            resolveState(albums, status)
+        combine(
+            observeAlbums(),
+            refreshStatus,
+            hasSuccessfulRefresh,
+        ) { albums, status, successfulRefresh ->
+            resolveState(albums, status, successfulRefresh)
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(SUBSCRIPTION_TIMEOUT_MILLIS),
@@ -42,17 +47,29 @@ class AlbumsViewModel @Inject constructor(
         if (refreshJob?.isActive == true) return
         refreshJob = viewModelScope.launch {
             refreshStatus.value = RefreshStatus.Refreshing
-            refreshStatus.value = when (refreshAlbums()) {
+            val result = refreshAlbums()
+            hasSuccessfulRefresh.value = result == RefreshResult.Success
+            refreshStatus.value = when (result) {
                 RefreshResult.Success -> RefreshStatus.Success
                 RefreshResult.Failure -> RefreshStatus.Failure
             }
         }
     }
 
-    private fun resolveState(albums: List<Album>, status: RefreshStatus): AlbumsUiState = when {
-        albums.isNotEmpty() -> AlbumsUiState.Content(albums)
+    private fun resolveState(
+        albums: List<Album>,
+        status: RefreshStatus,
+        successfulRefresh: Boolean,
+    ): AlbumsUiState = when {
+        albums.isNotEmpty() -> AlbumsUiState.Content(
+            albums = albums,
+            isRefreshing = status == RefreshStatus.Refreshing,
+            isStale = status == RefreshStatus.Failure,
+        )
         status == RefreshStatus.Failure -> AlbumsUiState.Error
-        status == RefreshStatus.Success -> AlbumsUiState.Empty
+        status == RefreshStatus.Success -> AlbumsUiState.Empty()
+        status == RefreshStatus.Refreshing && successfulRefresh ->
+            AlbumsUiState.Empty(isRefreshing = true)
         else -> AlbumsUiState.Loading
     }
 

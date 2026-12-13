@@ -6,9 +6,13 @@ sealed interface AlbumsUiState {
 
     data object Loading : AlbumsUiState
 
-    data class Content(val albums: List<Album>) : AlbumsUiState
+    data class Content(
+        val albums: List<Album>,
+        val isRefreshing: Boolean = false,
+        val isStale: Boolean = false,
+    ) : AlbumsUiState
 
-    data object Empty : AlbumsUiState
+    data class Empty(val isRefreshing: Boolean = false) : AlbumsUiState
 
     data object Error : AlbumsUiState
 }

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="albums_empty_message">No albums are available right now.</string>
+    <string name="albums_stale_message">Showing saved albums. Pull down to try again.</string>
     <string name="albums_error_title">Could not load albums</string>
     <string name="albums_error_message">Check your connection and try again.</string>
     <string name="action_retry">Retry</string>

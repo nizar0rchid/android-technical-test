@@ -43,7 +43,7 @@ class AlbumsViewModelTest {
 
         viewModel.uiState.test {
             assertEquals(AlbumsUiState.Loading, awaitItem())
-            assertEquals(AlbumsUiState.Empty, awaitItem())
+            assertEquals(AlbumsUiState.Empty(), awaitItem())
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -64,17 +64,69 @@ class AlbumsViewModelTest {
     }
 
     @Test
-    fun `keeps content visible when a refresh with content fails`() = runTest {
+    fun `marks cached content stale when a refresh fails`() = runTest {
         val albums = listOf(album(1))
         val repository = FakeAlbumRepository(albums).apply {
             refreshResult = RefreshResult.Failure
         }
 
         val viewModel = viewModel(repository)
+        advanceUntilIdle()
 
         viewModel.uiState.test {
             assertEquals(AlbumsUiState.Loading, awaitItem())
+            assertEquals(
+                AlbumsUiState.Content(albums, isStale = true),
+                awaitItem(),
+            )
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `marks cached content refreshing while a refresh is in flight`() = runTest {
+        val albums = listOf(album(1))
+        val gate = CompletableDeferred<Unit>()
+        val repository = FakeAlbumRepository(albums).apply {
+            refreshGate = gate
+        }
+
+        val viewModel = viewModel(repository)
+
+        viewModel.uiState.test {
+            assertEquals(AlbumsUiState.Loading, awaitItem())
+            assertEquals(
+                AlbumsUiState.Content(albums, isRefreshing = true),
+                awaitItem(),
+            )
+
+            gate.complete(Unit)
             assertEquals(AlbumsUiState.Content(albums), awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `empty catalog can be refreshed without becoming loading`() = runTest {
+        val repository = FakeAlbumRepository()
+        val viewModel = viewModel(repository)
+        advanceUntilIdle()
+
+        viewModel.uiState.test {
+            assertEquals(AlbumsUiState.Loading, awaitItem())
+            assertEquals(AlbumsUiState.Empty(), awaitItem())
+
+            val gate = CompletableDeferred<Unit>()
+            repository.refreshGate = gate
+            viewModel.refresh()
+
+            assertEquals(
+                AlbumsUiState.Empty(isRefreshing = true),
+                awaitItem(),
+            )
+
+            gate.complete(Unit)
+            assertEquals(AlbumsUiState.Empty(), awaitItem())
             cancelAndIgnoreRemainingEvents()
         }
     }

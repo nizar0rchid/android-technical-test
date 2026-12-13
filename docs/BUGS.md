@@ -1,6 +1,6 @@
 # Bug and trap ledger
 
-This ledger records the defects and architectural traps found in the starting code, not just the visible crashes. The first two were fixed in commit `0cc3e4e`; M1 (merge `00eadcb`) fixed or partially fixed the next group. The remaining corrections are specified by [the specification](issues/album-catalog/spec.md) and [the architecture](ARCHITECTURE.md).
+This ledger records the defects and architectural traps found in the starting code, not just the visible crashes. The first two were fixed in commit `0cc3e4e`; M1 (merge `00eadcb`) fixed or partially fixed the foundation group; M2 added the offline cache, stale states, and persisted favorites. The remaining corrections are specified by [the specification](issues/album-catalog/spec.md) and [the architecture](ARCHITECTURE.md).
 
 Each entry states the symptom, the root cause, the correction, and the check that prevents the bug from returning.
 
@@ -8,7 +8,7 @@ Each entry states the symptom, the root cause, the correction, and the check tha
 | --- | --- | --- | --- |
 | B-01 | Network endpoint | Critical | Fixed in `0cc3e4e` |
 | B-02 | Build configuration | High | Fixed in `0cc3e4e` |
-| B-03 | Error handling and states | Critical | Partially fixed (M1); stale/pull in M2 |
+| B-03 | Error handling and states | Critical | Fixed in M2 |
 | B-04 | ViewModel lifecycle and streams | High | Fixed in M1 |
 | B-05 | Navigation and manifest | Medium | Partially fixed (M1); real detail in M3 |
 | B-06 | Detail handoff | Medium | Partially fixed (M1); real detail in M3 |
@@ -20,10 +20,12 @@ Each entry states the symptom, the root cause, the correction, and the check tha
 | B-12 | Release consumer rules | Medium | Pending (M4) |
 | B-13 | Dependency wiring | High | Fixed in M1 |
 | B-14 | Image request headers | Low | Fixed in M1 |
-| B-15 | Missing product requirements | Critical | Partially fixed (M1); M2-M3 |
-| B-16 | Test coverage | High | Partially fixed (M1); M2 |
+| B-15 | Missing product requirements | Critical | Partially fixed (M1-M2); detail/favorites UI in M3 |
+| B-16 | Test coverage | High | Partially fixed (M1-M2); detail/analytics coverage in M3-M4 |
 
-M1 resolution summary (`00eadcb`): fixed B-04, B-07, B-08, B-10, B-11, B-13, and B-14; partially fixed B-03, B-05, B-06, B-09, B-15, and B-16; B-12 is still pending. The per-entry Verification sections describe the final acceptance check, so partial entries still have pending checks.
+M1 resolution summary (`00eadcb`): fixed B-04, B-07, B-08, B-10, B-11, B-13, and B-14; partially fixed B-03, B-05, B-06, B-09, B-15, and B-16; B-12 is still pending.
+
+M2 resolution summary: B-03 is fixed by the cache-first repository and stale/refreshing/empty/error list states; B-15 now includes offline cache and persisted favorites; B-16 now includes Room repository and ViewModel coverage. Detail UI, favorite controls, analytics, and release shrinking remain for M3-M4. The per-entry Verification sections describe the final acceptance check, so partial entries still have pending checks.
 
 ## B-01 — The app called an obsolete catalog endpoint
 

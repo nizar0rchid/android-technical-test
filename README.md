@@ -105,13 +105,13 @@ An Android album catalog app built with Kotlin and Jetpack Compose, using the ex
 | Milestone | Scope | Status |
 | --- | --- | --- |
 | M1 | Six modules, domain contract, Hilt, single-activity navigation, list states, bug fixes, JVM tests | Complete (`00eadcb`) |
-| M2 | Room catalog cache, offline-first refresh, stale state, pull-to-refresh | Next |
-| M3 | Cache-backed detail, favorites in the list and detail | Planned |
+| M2 | Room catalog cache, offline-first refresh, stale state, pull-to-refresh | Complete |
+| M3 | Cache-backed detail, favorites in the list and detail | Next |
 | M4 | Analytics, accessibility polish, R8/release hardening, final docs | Planned |
 
-**Working now:** network-backed list with Loading/Content/Empty/Error and retry, one launcher, Hilt DI, navigation to a placeholder detail route, and a JVM test suite.
+**Working now:** cache-first list that survives restart and works offline, background refresh, stale content after a failed refresh, pull-to-refresh, Loading/Content/Empty/Error states, retry, one launcher, Hilt DI, persisted favorites at the data layer, navigation to a placeholder detail route, and a JVM test suite.
 
-**Not yet:** offline cache, pull-to-refresh, real detail, favorite controls, analytics, and release shrinking.
+**Not yet:** real detail screen, favorite controls in the list/detail, analytics, and release shrinking.
 
 The **Catalog Source** is `https://leboncoin.github.io/android-technical-test/technical-test.json`.
 

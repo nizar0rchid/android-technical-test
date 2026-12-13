@@ -1,14 +1,18 @@
 package fr.leboncoin.data.di
 
+import android.content.Context
+import androidx.room.Room
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import fr.leboncoin.data.BuildConfig
+import fr.leboncoin.data.local.AlbumDatabase
 import fr.leboncoin.data.network.api.AlbumApiService
-import fr.leboncoin.data.repository.NetworkAlbumRepository
+import fr.leboncoin.data.repository.AlbumRepositoryImpl
 import fr.leboncoin.domain.repository.AlbumRepository
 import fr.leboncoin.domain.usecase.GetAlbum
 import fr.leboncoin.domain.usecase.ObserveAlbums
@@ -28,9 +32,18 @@ abstract class DataModule {
 
     @Binds
     @Singleton
-    abstract fun bindAlbumRepository(repository: NetworkAlbumRepository): AlbumRepository
+    abstract fun bindAlbumRepository(repository: AlbumRepositoryImpl): AlbumRepository
 
     companion object {
+
+        @Provides
+        @Singleton
+        fun provideAlbumDatabase(@ApplicationContext context: Context): AlbumDatabase =
+            Room.databaseBuilder(
+                context,
+                AlbumDatabase::class.java,
+                "album-catalog.db",
+            ).build()
 
         @Provides
         @Singleton
