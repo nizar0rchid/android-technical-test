@@ -1,6 +1,6 @@
 # Bug and trap ledger
 
-This ledger records the defects and architectural traps found in the starting code, not just the visible crashes. The first two were fixed in commit `0cc3e4e`; the foundation work fixed the lifecycle, DI, logging, and test issues and replaced the duplicate navigation shell; the offline slice added the cache, stale states, and persisted favorites. The remaining corrections are described in [the architecture](ARCHITECTURE.md) and [the roadmap](ROADMAP.md).
+This ledger records the defects and architectural traps found in the starting code, not just the visible crashes. The first two were fixed in commit `0cc3e4e`; the foundation work fixed the lifecycle, DI, logging, and test issues and replaced the duplicate navigation shell; the offline slice added the cache, stale states, and persisted favorites; the detail/favorites slice added the real cache-backed detail screen and user-facing favorite controls. The remaining corrections are described in [the architecture](ARCHITECTURE.md) and [the roadmap](ROADMAP.md).
 
 Each entry states the symptom, the root cause, the correction, and the check that prevents the bug from returning.
 
@@ -10,8 +10,8 @@ Each entry states the symptom, the root cause, the correction, and the check tha
 | B-02 | Build configuration | High | Fixed in `0cc3e4e` |
 | B-03 | Error handling and states | Critical | Fixed |
 | B-04 | ViewModel lifecycle and streams | High | Fixed |
-| B-05 | Navigation and manifest | Medium | Partially fixed; detail UI pending |
-| B-06 | Detail handoff | Medium | Partially fixed; detail UI pending |
+| B-05 | Navigation and manifest | Medium | Fixed |
+| B-06 | Detail handoff | Medium | Fixed |
 | B-07 | Unit test compilation | High | Fixed |
 | B-08 | HTTP logging | Medium | Fixed |
 | B-09 | Analytics lifecycle | High | Partially fixed; replacement analytics pending |
@@ -20,10 +20,10 @@ Each entry states the symptom, the root cause, the correction, and the check tha
 | B-12 | Release consumer rules | Medium | Pending |
 | B-13 | Dependency wiring | High | Fixed |
 | B-14 | Image request headers | Low | Fixed |
-| B-15 | Missing product requirements | Critical | Partially fixed; detail/favorites UI pending |
-| B-16 | Test coverage | High | Partially fixed; detail/analytics tests pending |
+| B-15 | Missing product requirements | Critical | Fixed |
+| B-16 | Test coverage | High | Partially fixed; analytics tests pending |
 
-Resolution summary: B-03, B-04, B-07, B-08, B-10, B-11, B-13, and B-14 are fixed. B-05, B-06, B-09, B-15, and B-16 are partially fixed. B-12 is pending. The per-entry Verification sections describe the acceptance check, so partial entries still have pending checks.
+Resolution summary: B-03, B-04, B-05, B-06, B-07, B-08, B-10, B-11, B-13, B-14, and B-15 are fixed. B-09 and B-16 are partially fixed. B-12 is pending. The per-entry Verification sections describe the acceptance check, so partial entries still have pending checks.
 
 ## B-01 — The app called an obsolete catalog endpoint
 
@@ -51,7 +51,7 @@ Resolution summary: B-03, B-04, B-07, B-08, B-10, B-11, B-13, and B-14 are fixed
 
 **Root cause**: The loading coroutine caught exceptions and did nothing. The UI had a single list stream and no state model, so it could only render "whatever arrived".
 
-**Correction**: The data layer returns an explicit refresh result; the ViewModel exposes `Loading`, `Empty`, `Content(albums, isRefreshing, isStale)`, or `Error`. Cache + failure becomes **Stale** content; no cache + failure becomes a retryable error; a successful empty snapshot becomes `Empty`.
+**Correction**: The data layer returns an explicit refresh result; the ViewModel exposes `Loading`, `Empty`, `Content(albums, isRefreshing, isStale, favoriteError)`, or `Error`. Cache + failure becomes **Stale** content; no cache + failure becomes a retryable error; a successful empty snapshot becomes `Empty`.
 
 **Verification**: ViewModel tests cover success, failure with cache, failure without cache, and empty success. Manual airplane-mode testing covers the end-to-end behavior.
 
@@ -73,7 +73,7 @@ Resolution summary: B-03, B-04, B-07, B-08, B-10, B-11, B-13, and B-14 are fixed
 
 **Correction**: `DetailsActivity` is deleted. A single `MainActivity` hosts Navigation Compose, and detail is the `detail/{albumId}` route.
 
-**Verification**: The manifest has exactly one exported launcher Activity; the launcher opens the album list.
+**Verification**: The manifest has exactly one exported launcher Activity; the launcher opens the album list, and tapping an album opens the real detail destination.
 
 ## B-06 — The detail handoff carried no album identifier
 
@@ -81,9 +81,9 @@ Resolution summary: B-03, B-04, B-07, B-08, B-10, B-11, B-13, and B-14 are fixed
 
 **Root cause**: The list started `DetailsActivity` without extras, and the placeholder did not read an ID.
 
-**Correction**: Navigation carries the **Album ID** as a route argument, and the placeholder destination reads it. A cache-backed `DetailViewModel` that observes that ID from Room is still pending.
+**Correction**: Navigation carries the **Album ID** as a route argument. The cache-backed `DetailViewModel` reads that ID from `SavedStateHandle`, observes the album from Room via `GetAlbum`, and never refetches from the network. A missing ID or a missing row produces `NotFound`, never a blank screen.
 
-**Verification**: Manual navigation opens the placeholder with the selected ID; detail tests are pending.
+**Verification**: Detail ViewModel tests cover Content, NotFound, and missing-ID cases through the fake repository seam; manual navigation opens the real detail screen with the selected ID.
 
 ## B-07 — The unit test did not compile
 
@@ -171,9 +171,9 @@ Resolution summary: B-03, B-04, B-07, B-08, B-10, B-11, B-13, and B-14 are fixed
 
 **Root cause**: The starting app only fetched a list into memory; the remaining requirements were unimplemented.
 
-**Correction**: Room-backed **Catalog Cache**, persisted **Favorites**, offline-first startup, pull-to-refresh, and stale/error handling are implemented. The real detail screen and user-facing favorite controls are still pending.
+**Correction**: Room-backed **Catalog Cache**, persisted **Favorites**, offline-first startup, pull-to-refresh, stale/error handling, the real cache-backed detail screen, and user-facing favorite controls in both list and detail are implemented. Favorite writes are not optimistic: Room re-emission drives both screens, and a failed write surfaces a non-blocking error without faking success.
 
-**Verification**: Implemented checks: load, kill, relaunch offline, refresh while offline, rotate, and survive process death. Pending checks: favorite/unfavorite from the UI and open a real detail screen.
+**Verification**: Implemented checks: load, kill, relaunch offline, refresh while offline, rotate, survive process death (by navigation argument + Room design), favorite/unfavorite from list and detail (list/detail ViewModel tests plus a cross-screen consistency test over a shared fake repository), and opening the real detail screen. Manual smoke testing remains a reviewer step.
 
 ## B-16 — Only an example test existed
 
@@ -181,6 +181,6 @@ Resolution summary: B-03, B-04, B-07, B-08, B-10, B-11, B-13, and B-14 are fixed
 
 **Root cause**: The template's `ExampleUnitTest` remained, and the only ViewModel test did not compile.
 
-**Correction**: Tests cover use cases, ViewModel state transitions, repository refresh reconciliation, favorite survival, stale/error paths, and mapping errors.
+**Correction**: Tests cover use cases, list and detail ViewModel state transitions (including favorite toggle success/failure and cross-screen consistency), repository refresh reconciliation, favorite survival, stale/error paths, and mapping errors.
 
 **Verification**: `testDebugUnitTest` passes; the suite fails if the key behaviors regress.

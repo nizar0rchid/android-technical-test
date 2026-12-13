@@ -39,6 +39,7 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(platform(libs.spark.bom))
     implementation(libs.spark)
+    implementation(libs.spark.icons)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     implementation(libs.androidx.lifecycle.runtime.compose)

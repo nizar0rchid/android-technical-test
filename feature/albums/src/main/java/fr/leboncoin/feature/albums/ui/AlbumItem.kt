@@ -22,6 +22,7 @@ import com.adevinta.spark.ExperimentalSparkApi
 import com.adevinta.spark.SparkTheme
 import com.adevinta.spark.components.card.Card
 import com.adevinta.spark.components.chips.ChipTinted
+import fr.leboncoin.core.ui.FavoriteToggleButton
 import fr.leboncoin.domain.model.Album
 import fr.leboncoin.feature.albums.R
 
@@ -30,6 +31,7 @@ import fr.leboncoin.feature.albums.R
 fun AlbumItem(
     album: Album,
     onAlbumClick: (Int) -> Unit,
+    onFavoriteChange: (Int, Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Card(
@@ -57,12 +59,24 @@ fun AlbumItem(
                     .fillMaxWidth()
                     .padding(14.dp),
             ) {
-                Text(
-                    text = album.title,
-                    style = SparkTheme.typography.caption,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Text(
+                        text = album.title,
+                        modifier = Modifier.weight(1f),
+                        style = SparkTheme.typography.caption,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    FavoriteToggleButton(
+                        checked = album.isFavorite,
+                        albumTitle = album.title,
+                        onCheckedChange = { isFavorite ->
+                            onFavoriteChange(album.id, isFavorite)
+                        },
+                    )
+                }
 
                 Spacer(Modifier.weight(1f))
 

@@ -8,11 +8,15 @@ The destination survives process death via saved state. A missing album id or an
 
 **Blocked by:** 02 (navigation shell) and 03 (local cache)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Detail is a single-activity navigation destination carrying only the album id.
-- [ ] Detail reads from the cache, not the network; opening is instant and works offline.
-- [ ] Loading, Content, and NotFound are covered; a missing album never renders a blank screen.
-- [ ] The screen shows full-size image, title, album grouping, item id, and back navigation.
-- [ ] Detail survives process death with the correct album id.
-- [ ] Detail ViewModel tests cover Content and NotFound through the fake repository seam.
+- [x] Detail is a single-activity navigation destination carrying only the album id.
+- [x] Detail reads from the cache, not the network; opening is instant and works offline.
+- [x] Loading, Content, and NotFound are covered; a missing album never renders a blank screen.
+- [x] The screen shows full-size image, title, album grouping, item id, and back navigation.
+- [x] Detail survives process death with the correct album id.
+- [x] Detail ViewModel tests cover Content and NotFound through the fake repository seam.
+
+## Comments
+
+Resolved with the detail/favorites slice: `DetailViewModel` observes `GetAlbum` from Room by the `SavedStateHandle` album id (`DetailViewModel.ALBUM_ID_ARGUMENT`), shows Loading/Content/NotFound, and renders the full-size image with an "Image unavailable" fallback. Result: 41 JVM tests green, `:app:assembleDebug` green.

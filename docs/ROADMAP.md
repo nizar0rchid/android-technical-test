@@ -24,7 +24,7 @@ This delivery is intentionally scoped. Complexity is added when a trigger is met
 
 **What**: A favorites destination or a filter on the album list, backed by the existing favorites table and `ObserveAlbums` query.
 
-**Why now**: The data model already supports it; favorites are persisted but no UI toggle exists yet. The next UI slice wires the toggle into list/detail; a favorites-only destination remains the most visible deferred browse feature.
+**Why now**: The data model already supports it, and list/detail favorite toggles are implemented and persisted. A favorites-only destination or filter remains the most visible deferred browse feature.
 
 **Done when**: A user can browse only favorites, empty-state copy exists, and removing the last favorite updates the view.
 

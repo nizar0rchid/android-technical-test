@@ -7,6 +7,8 @@ import fr.leboncoin.domain.model.Album
 import fr.leboncoin.domain.model.RefreshResult
 import fr.leboncoin.domain.usecase.ObserveAlbums
 import fr.leboncoin.domain.usecase.RefreshAlbums
+import fr.leboncoin.domain.usecase.SetFavorite
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -21,14 +23,16 @@ import javax.inject.Inject
 class AlbumsViewModel @Inject constructor(
     observeAlbums: ObserveAlbums,
     private val refreshAlbums: RefreshAlbums,
+    private val setFavoriteUseCase: SetFavorite,
 ) : ViewModel() {
 
     private val refreshState = MutableStateFlow(RefreshState())
+    private val favoriteError = MutableStateFlow(false)
     private var refreshJob: Job? = null
 
     val uiState: StateFlow<AlbumsUiState> =
-        combine(observeAlbums(), refreshState) { albums, refresh ->
-            resolveState(albums, refresh)
+        combine(observeAlbums(), refreshState, favoriteError) { albums, refresh, favoriteError ->
+            resolveState(albums, refresh, favoriteError)
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(SUBSCRIPTION_TIMEOUT_MILLIS),
@@ -56,14 +60,33 @@ class AlbumsViewModel @Inject constructor(
         }
     }
 
+    fun setFavorite(albumId: Int, isFavorite: Boolean) {
+        viewModelScope.launch {
+            try {
+                setFavoriteUseCase(albumId, isFavorite)
+                favoriteError.value = false
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                favoriteError.value = true
+            }
+        }
+    }
+
+    fun dismissFavoriteError() {
+        favoriteError.value = false
+    }
+
     private fun resolveState(
         albums: List<Album>,
         refresh: RefreshState,
+        favoriteError: Boolean,
     ): AlbumsUiState = when {
         albums.isNotEmpty() -> AlbumsUiState.Content(
             albums = albums,
             isRefreshing = refresh.status == RefreshStatus.Refreshing,
             isStale = refresh.isStale,
+            favoriteError = favoriteError,
         )
         refresh.status == RefreshStatus.Failure -> AlbumsUiState.Error
         refresh.status == RefreshStatus.Success -> AlbumsUiState.Empty()

@@ -15,11 +15,14 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -27,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adevinta.spark.components.scaffold.Scaffold
+import fr.leboncoin.core.ui.FavoriteErrorEffect
 import fr.leboncoin.domain.model.Album
 import fr.leboncoin.feature.albums.AlbumsUiState
 import fr.leboncoin.feature.albums.AlbumsViewModel
@@ -39,8 +43,19 @@ fun AlbumsScreen(
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val hasFavoriteError = (uiState as? AlbumsUiState.Content)?.favoriteError == true
 
-    Scaffold(modifier = modifier) { innerPadding ->
+    FavoriteErrorEffect(
+        hasError = hasFavoriteError,
+        snackbarHostState = snackbarHostState,
+        onErrorConsumed = viewModel::dismissFavoriteError,
+    )
+
+    Scaffold(
+        modifier = modifier,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+    ) { innerPadding ->
         val contentModifier = Modifier
             .fillMaxSize()
             .padding(innerPadding)
@@ -62,6 +77,7 @@ fun AlbumsScreen(
                 isStale = state.isStale,
                 onRefresh = viewModel::refresh,
                 onAlbumClick = onAlbumClick,
+                onFavoriteChange = viewModel::setFavorite,
                 modifier = contentModifier,
             )
         }
@@ -76,6 +92,7 @@ private fun AlbumList(
     isStale: Boolean,
     onRefresh: () -> Unit,
     onAlbumClick: (Int) -> Unit,
+    onFavoriteChange: (Int, Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     PullToRefreshBox(
@@ -100,6 +117,7 @@ private fun AlbumList(
                 AlbumItem(
                     album = album,
                     onAlbumClick = onAlbumClick,
+                    onFavoriteChange = onFavoriteChange,
                 )
             }
         }

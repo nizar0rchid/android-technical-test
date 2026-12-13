@@ -2,11 +2,11 @@
 
 ## Purpose
 
-This Android app displays a remotely published **Catalog** of **Albums**. The design also supports marking **Favorites** and opening a detail screen; those two UI slices are still pending. It is **offline-first**: the **Catalog Cache** is the source of truth for the UI, **Refresh** happens in the background, and a local copy remains usable after a restart or when the **Catalog Source** is unreachable.
+This Android app displays a remotely published **Catalog** of **Albums**. Users can mark **Favorites** from the list and the detail screen and open a cache-backed detail screen for any album. The app is **offline-first**: the **Catalog Cache** is the source of truth for the UI, **Refresh** happens in the background, and a local copy remains usable after a restart or when the **Catalog Source** is unreachable.
 
 The implementation is deliberately small but shaped like a production app: explicit module boundaries, inversion of dependencies, a single UI state per screen, a testable data layer, and documented trade-offs.
 
-> **Implementation coverage.** The module graph, domain contract, Hilt graph, single-activity navigation, cache-first list, Room catalog/favorites tables, **Stale** content, pull-to-refresh, and JVM tests are implemented. The real detail screen and favorite controls are the remaining required UI slices; analytics and release hardening are deferred. Pending behavior is called out where it matters rather than implied to be complete.
+> **Implementation coverage.** The module graph, domain contract, Hilt graph, single-activity navigation, cache-first list, real cache-backed detail screen, favorite controls in list and detail, Room catalog/favorites tables, **Stale** content, pull-to-refresh, and JVM tests are implemented. Analytics and release hardening are deferred. Pending behavior is called out where it matters rather than implied to be complete.
 
 ## Module structure
 
@@ -23,9 +23,9 @@ The implementation is deliberately small but shaped like a production app: expli
 | --- | --- | --- |
 | `:domain` | Pure business vocabulary and contracts | `Album`, `AlbumRepository` port, use cases, refresh result |
 | `:data` | Adapters to the outside world | Retrofit `AlbumApiService`, DTOs, mappers, Room albums/favorites tables and DAOs, cache-first repository, Hilt data bindings |
-| `:core` | Reserved boundary for shared UI and cross-cutting contracts | No production sources yet; Spark is consumed directly by the feature and app modules until shared wrappers are extracted |
-| `:feature:albums` | List presentation | List screen, `AlbumsViewModel`, list UI state, list item composable, stale/refresh states, pull-to-refresh |
-| `:feature:detail` | Detail presentation | Detail screen, `DetailViewModel`, detail UI state (currently a manifest-only module and a placeholder route in `:app`) |
+| `:core` | Shared UI primitives used by more than one feature | `FavoriteToggleButton`, `FavoriteErrorEffect`, shared favorite strings/resources; depends on the Spark design system for the toggle |
+| `:feature:albums` | List presentation | List screen, `AlbumsViewModel`, list UI state, list item composable with favorite toggle, stale/refresh states, pull-to-refresh, favorite-error snackbar |
+| `:feature:detail` | Detail presentation | Detail screen, `DetailViewModel`, detail UI state; cache-only observation by Album ID, Loading/Content/NotFound, favorite toggle with error state, full-size image with failure fallback |
 | `:app` | Composition root | `Application`, single `MainActivity`, `NavHost`, Hilt aggregation, analytics implementation (pending), Coil image loader |
 
 Package layout:
@@ -41,8 +41,11 @@ data/src/main/java/fr/leboncoin/data/
 feature/albums/src/main/java/fr/leboncoin/feature/albums/
   AlbumsUiState, AlbumsViewModel, ui/
 
-feature/detail/  manifest only; placeholder route lives in :app
-core/            Android library with no production sources
+feature/detail/src/main/java/fr/leboncoin/feature/detail/
+  DetailUiState, DetailViewModel, ui/
+
+core/src/main/java/fr/leboncoin/core/
+  ui/            FavoriteToggleButton, FavoriteErrorEffect
 domain/src/main/kotlin/fr/leboncoin/domain/
   model/, repository/, usecase/
 ```
@@ -118,16 +121,16 @@ The network is never on the critical path for display, so a slow or failed refre
 
 Both pull-to-refresh and the error retry call the same `RefreshAlbums` use case. The ViewModel ignores duplicate calls while a refresh job is active, and `isRefreshing` reflects that state. A retry from `Error` transitions to `Loading` until it succeeds or fails again.
 
-### Favorite toggle (UI pending)
+### Favorite toggle (list and detail)
 
-`SetFavorite(albumId, favorited)` writes to the `favorites` table. When wired, the list and detail screens both observe Room, so the heart state and any favorite-dependent UI update without manual synchronization between screens.
+Both screens render the shared `:core` `FavoriteToggleButton` and call `SetFavorite(albumId, isFavorite)`, which writes to the `favorites` table. The UI is not optimistic: the heart state changes only when Room re-emits the joined `Album`, so the list and detail screens converge on the same persisted state without manual synchronization. A failed write sets `favoriteError` on the current `Content` state; the shared `FavoriteErrorEffect` consumes it immediately and shows a non-blocking snackbar, leaving the persisted state unchanged. A successful write clears the error flag.
 
-### Detail (pending)
+### Detail
 
 `DetailViewModel` observes `GetAlbum(albumId)` from Room:
 
-- A cached row produces `Content`.
-- A missing row produces `NotFound`.
+- A cached row produces `Content` with the full-size image (with an "Image unavailable" fallback that does not break the layout), title, album grouping, and item ID.
+- A missing row — or a missing Album ID argument — produces `NotFound`, never a blank screen.
 - The initial read produces `Loading` until Room answers.
 
 Only the **Album ID** travels through navigation; the screen never depends on an in-memory object that can be lost on process death.
@@ -161,15 +164,15 @@ The list contract:
 
 - `Loading`
 - `Empty(isRefreshing)`
-- `Content(albums, isRefreshing, isStale)`
+- `Content(albums, isRefreshing, isStale, favoriteError)`
 - `Error`
 
-`Loading` is only the first load with no content. An empty successful snapshot stays `Empty` while a pull-to-refresh runs, showing the refresh indicator instead of falling back to `Loading`. Cached `Content` keeps `isStale = true` during a retry after a failed refresh; the flag clears only when a refresh succeeds.
+`Loading` is only the first load with no content. An empty successful snapshot stays `Empty` while a pull-to-refresh runs, showing the refresh indicator instead of falling back to `Loading`. Cached `Content` keeps `isStale = true` during a retry after a failed refresh; the flag clears only when a refresh succeeds. `favoriteError` is set only on a failed favorite write and cleared on success (or when consumed by the snackbar effect); it never fakes a successful toggle.
 
 The detail contract:
 
 - `Loading`
-- `Content(album, isFavorited)`
+- `Content(album, favoriteError)` — the favorite flag itself lives on `Album.isFavorite`; `favoriteError` is the transient, non-blocking favorite-write failure for this screen.
 - `NotFound`
 
 UI models contain only display-ready fields. DTOs and Room entities never reach Compose. `LazyColumn` items use stable **Album IDs** as keys.
@@ -204,6 +207,7 @@ UI models contain only display-ready fields. DTOs and Room entities never reach 
 | ViewModels | JVM unit tests with a fake repository, coroutines-test, Turbine | `AlbumRepository` port |
 | Repository/data | JVM tests with a fake `AlbumApiService` and real in-memory Room | Existing service interface + Room |
 | DAO | Exercised through repository tests | Real Room, no DAO-only mocks |
+| Cross-screen consistency | JVM test driving list and detail ViewModels over one shared fake repository | `AlbumRepository` port |
 | Compose UI | Not automated in this iteration | Manual smoke + roadmap |
 
 The two seams are intentional. The fake repository proves screen behavior without Android; the fake API plus real Room proves mapping, reconciliation, favorite survival, and stale/error branches. MockK is not used because hand-written fakes make the contract explicit and the tests easier to defend.
@@ -267,9 +271,9 @@ The two seams are intentional. The fake repository proves screen behavior withou
 
 ## Known limitations and risks
 
-- The real detail screen is a placeholder, and favorite controls are not exposed in the UI yet; favorites are persisted at the data layer.
-- No Compose UI or navigation automation; manual smoke testing covers the end-to-end path.
-- No favorites-only screen/filter; that remains a roadmap item.
+- Favorite write failures are surfaced as a transient snackbar from each screen's `Content` state; if the album disappears (`NotFound`) while a favorite error is pending, the error is dropped rather than replayed.
+- No Compose UI or navigation automation; manual smoke testing covers the end-to-end path, and process-death restoration is covered by the navigation argument + Room design rather than an explicit automated test.
+- No favorites-only screen/filter; toggles exist in list and detail, and a favorites-only browse view remains a roadmap item.
 - English-only resources; French localization and RTL are planned.
 - No baseline profiles, Macrobenchmark, or CI pipeline yet.
 - R8 and resource shrinking are not enabled yet; keep rules for Hilt, Room, Retrofit, kotlinx.serialization, Spark, and Coil must be verified when they are.

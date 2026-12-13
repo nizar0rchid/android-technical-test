@@ -10,6 +10,7 @@ sealed interface AlbumsUiState {
         val albums: List<Album>,
         val isRefreshing: Boolean = false,
         val isStale: Boolean = false,
+        val favoriteError: Boolean = false,
     ) : AlbumsUiState
 
     data class Empty(val isRefreshing: Boolean = false) : AlbumsUiState

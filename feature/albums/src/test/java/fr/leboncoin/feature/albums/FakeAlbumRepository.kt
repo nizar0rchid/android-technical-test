@@ -18,6 +18,7 @@ class FakeAlbumRepository(
     var refreshResult: RefreshResult = RefreshResult.Success
     var albumsAfterSuccessfulRefresh: List<Album>? = null
     var refreshGate: CompletableDeferred<Unit>? = null
+    var favoriteWriteError: Throwable? = null
     var refreshCount: Int = 0
         private set
 
@@ -37,6 +38,7 @@ class FakeAlbumRepository(
     }
 
     override suspend fun setFavorite(albumId: Int, isFavorite: Boolean) {
+        favoriteWriteError?.let { throw it }
         albums.update { current ->
             current.map { album ->
                 if (album.id == albumId) album.copy(isFavorite = isFavorite) else album

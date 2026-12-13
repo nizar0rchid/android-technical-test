@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import fr.leboncoin.domain.model.RefreshResult
 import fr.leboncoin.domain.usecase.ObserveAlbums
 import fr.leboncoin.domain.usecase.RefreshAlbums
+import fr.leboncoin.domain.usecase.SetFavorite
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -11,6 +12,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AlbumsViewModelTest {
@@ -212,9 +214,104 @@ class AlbumsViewModelTest {
         assertEquals(1, repository.refreshCount)
     }
 
+    @Test
+    fun `favorite toggle writes through the repository and updates the list`() = runTest {
+        val album = album(1)
+        val repository = FakeAlbumRepository(listOf(album))
+        val viewModel = viewModel(repository)
+
+        viewModel.uiState.test {
+            assertEquals(AlbumsUiState.Loading, awaitItem())
+            assertEquals(AlbumsUiState.Content(listOf(album)), awaitItem())
+
+            viewModel.setFavorite(album.id, true)
+
+            assertEquals(
+                AlbumsUiState.Content(listOf(album.copy(isFavorite = true))),
+                awaitItem(),
+            )
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `favorite write failure keeps the list unchanged and exposes an error`() = runTest {
+        val album = album(1)
+        val repository = FakeAlbumRepository(listOf(album)).apply {
+            favoriteWriteError = IOException("database unavailable")
+        }
+        val viewModel = viewModel(repository)
+
+        viewModel.uiState.test {
+            assertEquals(AlbumsUiState.Loading, awaitItem())
+            assertEquals(AlbumsUiState.Content(listOf(album)), awaitItem())
+
+            viewModel.setFavorite(album.id, true)
+
+            assertEquals(
+                AlbumsUiState.Content(listOf(album), favoriteError = true),
+                awaitItem(),
+            )
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `dismissing the favorite error keeps the persisted favorite state`() = runTest {
+        val album = album(1)
+        val repository = FakeAlbumRepository(listOf(album)).apply {
+            favoriteWriteError = IOException("database unavailable")
+        }
+        val viewModel = viewModel(repository)
+
+        viewModel.uiState.test {
+            assertEquals(AlbumsUiState.Loading, awaitItem())
+            assertEquals(AlbumsUiState.Content(listOf(album)), awaitItem())
+
+            viewModel.setFavorite(album.id, true)
+            assertEquals(
+                AlbumsUiState.Content(listOf(album), favoriteError = true),
+                awaitItem(),
+            )
+
+            viewModel.dismissFavoriteError()
+
+            assertEquals(AlbumsUiState.Content(listOf(album)), awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `repeated favorite writes converge on the persisted state`() = runTest {
+        val album = album(1)
+        val repository = FakeAlbumRepository(listOf(album))
+        val viewModel = viewModel(repository)
+
+        viewModel.uiState.test {
+            assertEquals(AlbumsUiState.Loading, awaitItem())
+            assertEquals(AlbumsUiState.Content(listOf(album)), awaitItem())
+
+            viewModel.setFavorite(album.id, true)
+            assertEquals(
+                AlbumsUiState.Content(listOf(album.copy(isFavorite = true))),
+                awaitItem(),
+            )
+
+            viewModel.setFavorite(album.id, true)
+            advanceUntilIdle()
+
+            assertEquals(
+                AlbumsUiState.Content(listOf(album.copy(isFavorite = true))),
+                viewModel.uiState.value,
+            )
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     private fun viewModel(repository: FakeAlbumRepository): AlbumsViewModel =
         AlbumsViewModel(
             observeAlbums = ObserveAlbums(repository),
             refreshAlbums = RefreshAlbums(repository),
+            setFavoriteUseCase = SetFavorite(repository),
         )
 }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="favorite_add_description">Add %1$s to favorites</string>
+    <string name="favorite_remove_description">Remove %1$s from favorites</string>
+    <string name="favorite_error_message">Could not update favorites. Try again.</string>
+</resources>

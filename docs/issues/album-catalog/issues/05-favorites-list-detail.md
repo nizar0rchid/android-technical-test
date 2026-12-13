@@ -8,10 +8,14 @@ Toggling is idempotent and safe under repeated taps. A failed write is surfaced 
 
 **Blocked by:** 04 (detail screen from local cache)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The list and detail both expose favorite controls with accessible labels and adequate targets.
-- [ ] A toggle writes through the domain use case and updates both screens from the shared reactive cache.
-- [ ] Favorites survive refresh, app restart, and the remote disappearance of the album.
-- [ ] Repeated toggles converge to the persisted state; a failed write is non-blocking and does not fake success.
-- [ ] ViewModel tests cover list and detail toggle consistency through the fake repository seam; `testDebugUnitTest` is green.
+- [x] The list and detail both expose favorite controls with accessible labels and adequate targets.
+- [x] A toggle writes through the domain use case and updates both screens from the shared reactive cache.
+- [x] Favorites survive refresh, app restart, and the remote disappearance of the album.
+- [x] Repeated toggles converge to the persisted state; a failed write is non-blocking and does not fake success.
+- [x] ViewModel tests cover list and detail toggle consistency through the fake repository seam; `testDebugUnitTest` is green.
+
+## Comments
+
+Resolved with the detail/favorites slice: both screens use the shared `:core` `FavoriteToggleButton` and call `SetFavorite`; the UI is not optimistic (Room re-emission drives state), and failures surface via the shared `FavoriteErrorEffect` snackbar while persisted state stays unchanged. A cross-screen consistency test (`FavoriteConsistencyTest`) drives both ViewModels over one shared fake repository. Result: 41 JVM tests green, `:app:assembleDebug` green.

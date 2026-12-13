@@ -1,7 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Android RecruitmentTest App</string>
-    <string name="detail_placeholder_title">Album details</string>
-    <string name="detail_album_id">Album ID #%1$d</string>
-    <string name="action_back">Back</string>
 </resources>
