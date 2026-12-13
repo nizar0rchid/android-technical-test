@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="detail_title">Album details</string>
+    <string name="detail_loading_description">Loading album details</string>
+    <string name="detail_back">Back</string>
+    <string name="detail_image_description">Cover of %1$s</string>
+    <string name="detail_image_error">Image unavailable</string>
+    <string name="detail_album_grouping">Album #%1$d</string>
+    <string name="detail_album_identifier">Album ID #%1$d</string>
+    <string name="detail_not_found_title">Album not found</string>
+    <string name="detail_not_found_message">This album is no longer available in the local cache.</string>
+</resources>
